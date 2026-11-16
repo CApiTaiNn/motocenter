@@ -56,10 +56,11 @@ test.describe('home page (/)', () => {
     page
   }) => {
     await visitViaSpa(page, '/')
-    // The first teaser button shows the ride title; clicking it calls
+    // The front card's name starts with the ride title; clicking it calls
     // navigateTo({ path: '/ride', query: { ride: <id>, scroll: 'true' } }).
+    // The "^" skips the rotation dot, named "Afficher la balade <title>".
     await page
-      .getByRole('button', { name: new RegExp(rides[0]!.title) })
+      .getByRole('button', { name: new RegExp(`^${rides[0]!.title}`) })
       .click()
     await expect(page).toHaveURL(
       `/ride?ride=${rides[0]!._id}&scroll=true`
@@ -74,18 +75,19 @@ test.describe('home page (/)', () => {
     await expect(page).toHaveURL('/ride')
   })
 
-  test('RideSection map preview card links to /ride', async ({ page }) => {
+  test('RideSection dots bring the chosen ride to the front', async ({
+    page
+  }) => {
     await visitViaSpa(page, '/')
-    // The whole square map preview is a NuxtLink to="/ride" (no query params).
-    // The shared nav/footer also link to /ride ("Balades"), so scope to <main>;
-    // inside it two links point at /ride — the map card (no text) and the
-    // "Explorer la carte" button — so filter that latter one out.
-    const mapLink = page
-      .getByRole('main')
-      .locator('a[href="/ride"]')
-      .filter({ hasNotText: 'Explorer la carte' })
-    await mapLink.click()
-    await expect(page).toHaveURL('/ride')
+    const dot = page.getByRole('button', {
+      name: `Afficher la balade ${rides[1]!.title}`
+    })
+    await dot.click()
+    await expect(dot).toHaveAttribute('aria-current', 'true')
+    // Back cards are inert, so only the front card is a reachable button.
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^${rides[1]!.title}`) })
+    ).toBeVisible()
   })
 
   // --- ForumSection -------------------------------------------------------
