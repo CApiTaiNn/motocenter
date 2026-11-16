@@ -50,6 +50,9 @@
     color-mix(in srgb, var(--ui-primary) 60%, black)
   );
 
+  /* Red ambient glow behind the home and comparo pages */
+  --ambient-glow-strength: 12%;
+
   /* Map leaflet */
   --circle-draw-line: #ffffff;
   --circle-draw-line-outline: #00000028;
@@ -73,10 +76,19 @@
   --overlay-loading-background: rgba(15, 23, 42, 0.7);
   --label-text: rgba(255, 255, 255, 0.49);
 
+  /* Stronger glow: a faint red is lost on black */
+  --ambient-glow-strength: 45%;
+
   /* Map leaflet */
   --circle-draw-line: #888888;
   --circle-draw-line-outline: #ffffff71;
   --line-creation: #378bff95;
+}
+
+/* Nuxt UI writes solid red components in "text-inverted", which is near-black
+   in dark mode. Keep white text on every red fill for contrast. */
+.dark :is(.bg-primary, .bg-secondary, .bg-error).text-inverted {
+  color: #fff;
 }
 
 body {

@@ -155,7 +155,7 @@ const statsGroups = computed(() => {
 function getCountUpOptions(key: string) {
   return {
     useEasing: true,
-    separator: key === 'year' ? '' : ' '
+    separator: key === 'year' ? '' : '\u00A0'
   }
 }
 

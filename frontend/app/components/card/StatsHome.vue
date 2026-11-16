@@ -21,6 +21,7 @@ const props = defineProps<{
         :start-val="(props.value ?? 0) * 0.2"
         :end-val="props.value"
         :duration="2.8"
+        :options="{ separator: '\u00A0' }"
       />
       <span v-else>0</span>
       {{ props.suffix }}
