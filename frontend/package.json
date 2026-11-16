@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test:ui": "playwright test",
-    "test:ui:report": "playwright show-report"
+    "test:ui:report": "playwright show-report",
+    "test": "vitest run"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.98",
@@ -43,7 +44,7 @@
     "eslint-plugin-better-tailwindcss": "^4.5.0",
     "prettier": "^3.8.1",
     "typescript": "^5.9.3",
-    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^4.1.8",
     "vue-tsc": "^3.3.3",
     "yaml": "^2.8.4"
   }

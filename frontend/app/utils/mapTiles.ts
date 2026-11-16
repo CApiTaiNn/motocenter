@@ -1,3 +1,5 @@
+import type { MapItem } from '~/types/ride'
+
 export interface ITileSource {
   url: string
   attribution: string
@@ -34,4 +36,36 @@ export function baseTiles(maptilerKey: string): {
       attribution
     }
   }
+}
+
+/** Base layers offered in the map's layer picker. Satellite needs a MapTiler key. */
+export function mapBaseLayers(maptilerKey: string): MapItem[] {
+  const tiles = baseTiles(maptilerKey)
+  return [
+    { label: 'Par défaut', id: 'default', icon: 'i-lucide-map', ...tiles.streets },
+    {
+      label: 'OSM',
+      id: 'osm',
+      icon: 'i-lucide-earth',
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; OSM'
+    },
+    ...(tiles.satellite
+      ? [{ label: 'Satellite', id: 'satellite', icon: 'i-lucide-satellite', ...tiles.satellite }]
+      : []),
+    {
+      label: 'Sombre',
+      id: 'dark',
+      icon: 'i-lucide-moon',
+      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      attribution: '&copy; CartoDB'
+    },
+    {
+      label: 'Clair',
+      id: 'clair',
+      icon: 'i-lucide-sun',
+      url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+      attribution: '&copy; CartoDB'
+    }
+  ]
 }

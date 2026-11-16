@@ -1,0 +1,200 @@
+/* Theme for Leaflet and Leaflet-Draw controls inside DisplayMapRide (scoped to it). */
+
+/* --- LEAFLET UI CUSTOM --- */
+:deep(.custom-dynamic-pin) {
+  background: transparent !important;
+  border: none !important;
+  display: block !important;
+}
+
+:deep(.u-select-menu-trigger),
+:deep(.u-button-subtle),
+:deep(.u-input) {
+  background-color: var(--background) !important;
+  backdrop-filter: blur(4px);
+}
+
+:deep(.leaflet-draw-toolbar),
+:deep(.leaflet-draw-actions),
+:deep(.leaflet-draw-tooltip) {
+  font-family: 'Poppins', sans-serif !important;
+}
+
+:deep(.leaflet-control) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-left: 1rem !important;
+  margin-bottom: 1rem !important;
+  border: none !important;
+  overflow: visible !important;
+}
+
+/* --- TOOLBAR DRAW --- */
+:deep(.leaflet-draw-section) {
+  margin: 0 !important;
+}
+
+:deep(.leaflet-draw-toolbar) {
+  margin-top: 0 !important;
+  box-shadow: var(--shadow-lg);
+  border-radius: 8px !important;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 0.5px solid rgba(0, 0, 0, 0.25) !important;
+}
+
+:deep(.leaflet-draw-toolbar a) {
+  background-image: none !important;
+  background-color: var(--background) !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-color) !important;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.1) !important;
+  transition: all 0.2s ease;
+}
+
+:deep(.leaflet-draw-toolbar a:hover) {
+  background-color: var(--ui-primary) !important;
+  color: white !important;
+}
+
+/* Icons */
+:deep(.leaflet-draw-draw-polyline)::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  display: block;
+  mask: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXBlbi1pY29uIGx1Y2lkZS1wZW4iPjxwYXRoIGQ9Ik0yMS4xNzQgNi44MTJhMSAxIDAgMCAwLTMuOTg2LTMuOTg3TDMuODQyIDE2LjE3NGEyIDIgMCAwIDAtLjUuODNsLTEuMzIxIDQuMzUyYS41LjUgMCAwIDAgLjYyMy42MjJsNC4zNTMtMS4zMmEyIDIgMCAwIDAgLjgzLS40OTd6Ii8+PC9zdmc+')
+    no-repeat center / contain;
+}
+
+:deep(.leaflet-draw-edit-edit)::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  display: block;
+  mask: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXNwbGluZS1wb2ludGVyLWljb24gbHVjaWRlLXNwbGluZS1wb2ludGVyIj48cGF0aCBkPSJNMTIuMDM0IDEyLjY4MWEuNDk4LjQ5OCAwIDAgMSAuNjQ3LS42NDdsOSAzLjVhLjUuNSAwIDAgMS0uMDMzLjk0M2wtMy40NDQgMS4wNjhhMSAxIDAgMCAwLS42Ni42NmwtMS4wNjcgMy40NDNhLjUuNSAwIDAgMS0uOTQzLjAzM3oiLz48cGF0aCBkPSJNNSAxN0ExMiAxMiAwIDAgMSAxNyA1Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSI1IiByPSIyIi8+PGNpcmNsZSBjeD0iNSIgY3k9IjE5IiByPSIyIi8+PC9zdmc+')
+    no-repeat center / contain;
+}
+
+:deep(.leaflet-draw-edit-remove)::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  display: block;
+  mask: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXRyYXNoLWljb24gbHVjaWRlLXRyYXNoIj48cGF0aCBkPSJNMTkgNnYxNGEyIDIgMCAwIDEtMiAySDdhMiAyIDAgMCAxLTItMlY2Ii8+PHBhdGggZD0iTTMgNmgxOCIvPjxwYXRoIGQ9Ik04IDZWNGEyIDIgMCAwIDEgMi0yaDRhMiAyIDAgMCAxIDIgMnYyIi8+PC9zdmc+')
+    no-repeat center / contain;
+}
+
+/* Actions (Cancel, Save, etc) */
+:deep(.leaflet-draw-actions) {
+  left: 36px !important;
+  top: 0 !important;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+:deep(.leaflet-draw-actions li) {
+  height: 32px !important;
+}
+
+:deep(.leaflet-draw-actions a) {
+  background: var(--background) !important;
+  color: var(--text-color) !important;
+  padding: 0 0.75rem !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 32px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  border-left: 1px solid var(--border-gray) !important;
+}
+
+:deep(.leaflet-draw-actions a:hover) {
+  background: var(--ui-primary) !important;
+  color: white !important;
+}
+
+/* --- TOOLTIPS (BULLES D'AIDE) --- */
+
+/* Bulle qui suit la souris pendant le dessin */
+:deep(.leaflet-draw-tooltip) {
+  background: var(--background) !important;
+  border: 1px solid var(--border-gray) !important;
+  color: var(--text-color) !important;
+  border-radius: 8px !important;
+  padding: 0.25rem 0.75rem !important;
+  font-size: 11px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  margin-left: 1.5rem !important;
+  margin-top: 1.5rem !important;
+  white-space: nowrap !important;
+}
+
+/* On masque le triangle */
+:deep(.leaflet-draw-tooltip::before) {
+  display: none !important;
+}
+
+/* On masque le sous-texte superflu */
+:deep(.leaflet-draw-tooltip-subtext) {
+  color: var(--text-color) !important;
+  opacity: 0.7;
+  font-size: 10px !important;
+  display: block !important;
+}
+
+/* --- ÉLÉMENTS DE DESSIN --- */
+:deep(.leaflet-editing-icon) {
+  background: var(--circle-draw-line) !important;
+  border: 2px solid var(--circle-draw-line-outline) !important;
+  border-radius: 50% !important;
+  width: 12px !important;
+  height: 12px !important;
+  /* Centrage de la poignée sur le sommet : Leaflet réserve `transform` pour
+     positionner le marqueur, donc on centre via marge négative (= -taille/2). */
+  margin-left: -6px !important;
+  margin-top: -6px !important;
+}
+
+:deep(.leaflet-draw-guide-dash) {
+  background-color: transparent !important;
+  background-image: radial-gradient(
+    circle,
+    var(--line-creation) 1.5px,
+    transparent 2px
+  ) !important;
+  background-size: 8px 8px !important;
+}
+
+:deep(.leaflet-mouse-marker) {
+  cursor: crosshair;
+}
+
+/* --- AUTRES CONTRÔLES --- */
+:deep(.leaflet-control-attribution) {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 0.25rem;
+  background: rgba(255, 255, 255, 0.7) !important;
+}
+
+:deep(.leaflet-control-zoom) {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 0.25rem;
+  margin-bottom: 0.75rem !important;
+  margin-left: 0.75rem !important;
+}

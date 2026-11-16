@@ -169,8 +169,7 @@ onMounted(async () => {
 </script>
 <template>
   <div>
-    <div class="ambient-glow ambient-glow--left" aria-hidden="true" />
-    <div class="ambient-glow ambient-glow--right" aria-hidden="true" />
+    <AmbientGlow />
   <main class="relative z-10 flex flex-col overflow-x-clip">
     <section class="relative isolate flex h-screen flex-col items-center justify-center py-0! max-lg:h-[60vh]! max-lg:gap-8!">
       <span class="hero-glow" aria-hidden="true" />
@@ -433,53 +432,6 @@ section {
   clip-path: inset(0 0 50% 0);
   pointer-events: none;
   z-index: -1;
-}
-
-/* Ambient red "light leak" glows fixed to the viewport's left & right edges,
-   sitting behind all page content (main is z-10) for atmosphere. Decorative. */
-.ambient-glow {
-  position: fixed;
-  z-index: 0;
-  width: min(70vw, 760px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ui-primary) 28%, transparent),
-    transparent 70%
-  );
-  filter: blur(130px);
-  pointer-events: none;
-}
-
-.ambient-glow--left {
-  top: -12%;
-  left: -22%;
-}
-
-.ambient-glow--right {
-  right: -22%;
-  bottom: -12%;
-}
-
-/* gentle, offset breathing so the two lights feel alive rather than static */
-@media (prefers-reduced-motion: no-preference) {
-  .ambient-glow {
-    animation: ambient-pulse 9s ease-in-out infinite;
-  }
-  .ambient-glow--right {
-    animation-delay: -4.5s;
-  }
-}
-
-@keyframes ambient-pulse {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 .scroll-cue {
