@@ -10,7 +10,7 @@ interface IProps {
 }
 
 const props = defineProps<IProps>()
-const emit = defineEmits<{ select: [rideId: string] }>()
+const emit = defineEmits<{ select: [rideId: string]; view3d: [rideId: string] }>()
 const isSidebarOpen = ref(false) // État du volet latéral (ouvert/fermé)
 
 // Clic sur une balade de la liste : on la sélectionne sur la carte (centrage +
@@ -79,6 +79,7 @@ const selectRide = (rideId: string) => {
               :ride="ride"
               :color="props.colorMap[ride._id]"
               @select="selectRide"
+              @view3d="(rideId: string) => emit('view3d', rideId)"
               @update:like="(newCount) => (ride.like = newCount)"
               @update:participants="
                 (newList) => (ride.participating_user = newList)

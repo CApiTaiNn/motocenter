@@ -69,3 +69,27 @@ export function mapBaseLayers(maptilerKey: string): MapItem[] {
     }
   ]
 }
+
+/**
+ * Aerial photos for the 3D view: MapTiler when a key is set, otherwise the
+ * free IGN photos, which only cover France.
+ */
+export function aerialTiles(maptilerKey: string): ITileSource {
+  return (
+    baseTiles(maptilerKey).satellite ?? {
+      url:
+        'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
+        '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg' +
+        '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      attribution: '&copy; IGN'
+    }
+  )
+}
+
+/** Elevation tiles (Terrarium encoding), free and without a key. */
+export const TERRAIN_TILES: ITileSource & { maxZoom: number } = {
+  url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  attribution:
+    'Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Tilezen Joerd</a>',
+  maxZoom: 15
+}

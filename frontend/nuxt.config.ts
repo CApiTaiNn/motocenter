@@ -47,6 +47,11 @@ export default defineNuxtConfig({
     'leaflet.markercluster/dist/MarkerCluster.css',
     'leaflet.markercluster/dist/MarkerCluster.Default.css'
   ],
+  vite: {
+    // Chargé au clic (vue 3D) : sans pré-bundling, Vite rechargerait la page en
+    // dev à la première ouverture.
+    optimizeDeps: { include: ['maplibre-gl'] }
+  },
   icon: {
     provider: 'server',
     serverBundle: {

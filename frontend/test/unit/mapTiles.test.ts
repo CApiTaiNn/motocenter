@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseTiles, mapBaseLayers } from '~/utils/mapTiles'
+import { aerialTiles, baseTiles, mapBaseLayers } from '~/utils/mapTiles'
 
 describe('baseTiles', () => {
   it('falls back to OpenStreetMap with no satellite view when there is no key', () => {
@@ -13,6 +13,13 @@ describe('baseTiles', () => {
     expect(tiles.streets.url).toContain('api.maptiler.com')
     expect(tiles.streets.url).toContain('key=abc')
     expect(tiles.satellite?.url).toContain('key=abc')
+  })
+})
+
+describe('aerialTiles', () => {
+  it('uses the free IGN photos without a key, MapTiler with one', () => {
+    expect(aerialTiles('').url).toContain('data.geopf.fr')
+    expect(aerialTiles('abc')).toEqual(baseTiles('abc').satellite)
   })
 })
 

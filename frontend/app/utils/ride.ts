@@ -27,9 +27,13 @@ export const getMapPinSvg = (color: string) => {
 /**
  * Popup d'une balade : titre, distance et durée, à côté du point de départ avec
  * une flèche qui le vise. Elle se place à l'opposé du tracé pour ne pas le
- * recouvrir.
+ * recouvrir. Un bouton ouvre la balade en 3D.
  */
-export const buildRidePopup = (L: any, ride: IRide) => {
+export const buildRidePopup = (
+  L: any,
+  ride: IRide,
+  onView3d: () => void
+) => {
   const hour = Math.floor(ride.duration)
   const minutes = Math.round((ride.duration - hour) * 60)
 
@@ -42,6 +46,14 @@ export const buildRidePopup = (L: any, ride: IRide) => {
   content.appendChild(titleEl)
   content.appendChild(document.createElement('br'))
   content.append(`${ride.distance}km - ${hour}h ${minutes}min`)
+
+  const button3d = document.createElement('button')
+  button3d.type = 'button'
+  button3d.className =
+    'mt-2 block cursor-pointer font-semibold text-(--ui-primary) hover:underline'
+  button3d.textContent = 'Voir en 3D'
+  button3d.addEventListener('click', onView3d)
+  content.appendChild(button3d)
 
   const coords = ride.geom.features[0].geometry.coordinates
   const start = coords[0]

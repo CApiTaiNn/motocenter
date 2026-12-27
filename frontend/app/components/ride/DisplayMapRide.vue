@@ -93,6 +93,8 @@ const { isFullScreen, toggleFullScreen } = useFullScreenMap(map)
 const drawInstruction = ref<string | null>(null) // Message affiché en bas de la carte pendant des actions de dessin/modification/suppression
 const selectedId = ref<string>('default') // Identifiant du fond de plan sélectionné
 
+const ride3d = ref<IRide | null>(null) // Balade ouverte dans la vue 3D
+
 let activeTraceLayer: any = null
 
 // Marker + cluster refs kept so an external caller (e.g. the homepage teaser
@@ -232,7 +234,9 @@ const renderRides = (isZooming = false) => {
     })
 
     const start = ride.geom.features[0].geometry.coordinates[0]
-    const popup = buildRidePopup(L, ride)
+    const popup = buildRidePopup(L, ride, () => {
+      ride3d.value = ride
+    })
 
     // Création du marker du point de départ
     const marker = L.marker([start[1], start[0]], { icon: dynamicIcon })
@@ -272,6 +276,10 @@ const focusRide = (rideId: string) => {
   // zoomToShowLayer dézoome/recentre pour sortir le marker de son cluster, puis
   // on ouvre la popup une fois qu'il est visible.
   markersClusterRef.zoomToShowLayer(marker, () => marker.openPopup())
+}
+
+const openRide3d = (rideId: string) => {
+  ride3d.value = dataRides.value.find((r) => r._id === rideId) ?? null
 }
 
 const onApplyFilters = (payload: IFilterObject) => {
@@ -542,6 +550,14 @@ watch(
       :color-map="rideColorMap"
       :loading="isRidesLoading"
       @select="focusRide"
+      @view3d="openRide3d"
+    />
+
+    <LazyRide3DViewer
+      v-if="ride3d"
+      :ride="ride3d"
+      :color="rideColorMap[ride3d._id]"
+      @close="ride3d = null"
     />
   </div>
 </template>

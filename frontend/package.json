@@ -25,6 +25,7 @@
     "leaflet": "^1.9.4",
     "leaflet-draw": "^1.0.4",
     "leaflet.markercluster": "^1.5.3",
+    "maplibre-gl": "^6.23.1",
     "nuxt": "^4.4.2",
     "nuxt-charts": "^2.1.4",
     "tailwindcss": "^4.2.1",
