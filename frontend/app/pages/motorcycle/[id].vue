@@ -4,6 +4,7 @@ import type { IMotorcycle } from '~/types/motorcycles'
 import CountUp from 'vue-countup-v3'
 import type { IMessage } from '~/types/messages'
 import Comment from '~/components/forum/Comment.vue'
+import OwnerReports from '~/components/motorcycle/OwnerReports.vue'
 import { useAuth } from '~/composables/useAuth'
 import { useConnexionModal } from '~/composables/useConnexionModal'
 
@@ -317,6 +318,8 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <OwnerReports :motorcycle-id="m._id" />
 
     <UCard class="mt-8 flex w-3/5 flex-col items-center gap-2 max-lg:w-[75%]! max-md:w-[90%]!">
       <div class="mb-4 flex items-center gap-2">

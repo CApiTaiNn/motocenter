@@ -10,5 +10,6 @@ export const navItems: NavItem[] = [
   { label: 'Comparateur', to: '/comparo' },
   { label: 'Forum', to: '/forum' },
   { label: 'Balades', to: '/ride' },
+  { label: 'Contribuer', to: '/contribuer' },
   { label: 'Nous connaitre', to: '/knowUs' }
 ]

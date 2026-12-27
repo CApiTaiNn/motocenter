@@ -94,7 +94,7 @@ async function handleLogout() {
         <LogoApp />
         <ToggleSwitch v-model="mode" />
       </div>
-      <div class="mx-[2%] flex flex-row items-center gap-4">
+      <div class="mx-[2%] flex flex-row items-center gap-1 xl:gap-4">
         <div
           v-for="item in navItems"
           :key="item.to"

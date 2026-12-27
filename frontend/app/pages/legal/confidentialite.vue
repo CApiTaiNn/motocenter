@@ -25,7 +25,7 @@ useSeoMeta({
     <ul>
       <li>données de compte : nom, prénom, pseudo, email, mot de passe (haché)</li>
       <li>profil : photo, type de conduite, année de début, moto</li>
-      <li>contenus que vous publiez : messages du forum, avis, balades</li>
+      <li>contenus que vous publiez : messages du forum, avis, balades, retours sur votre moto</li>
       <li>données techniques : adresse IP, journaux de connexion</li>
     </ul>
 

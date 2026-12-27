@@ -2,6 +2,7 @@ import User from '../models/User'
 import Post from '../models/Post'
 import Message from '../models/Message'
 import Ride from '../models/Ride'
+import OwnerReport from '../models/OwnerReport'
 import { IUser } from '../types/user'
 import { authenticateToken, requireAdmin, getAuthUser } from '../utils/auth'
 import { prepareQuery, ADMIN_MAX_LIMIT, type ReqQuery } from '../utils/find'
@@ -450,6 +451,11 @@ router.delete(
       { user: placeholderId } as never
     )
     await Ride.updateMany({ user_id: id }, { user_id: placeholderId.toString() })
+
+    // Approved owner reports feed the averages: keep them without their author.
+    // The others were never published, so they go with the account.
+    await OwnerReport.deleteMany({ user: id, status: { $ne: 'approved' } })
+    await OwnerReport.updateMany({ user: id }, { $unset: { user: 1 } })
 
     // Pull the user from every reaction/participation array, recomputing the
     // denormalised counters from the (string) arrays in the same update.

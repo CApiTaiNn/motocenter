@@ -2,6 +2,7 @@ import Motorcycle from '../models/Motorcycle'
 import Brand, { toBrandSnapshot } from '../models/Brand'
 import Post from '../models/Post'
 import Message from '../models/Message'
+import OwnerReport from '../models/OwnerReport'
 import { type Request, Response, Router } from 'express'
 import { isValidObjectId } from 'mongoose'
 import {
@@ -326,6 +327,7 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req: Request, res:
     })
     await Post.findByIdAndDelete(motorcycle.post)
   }
+  await OwnerReport.deleteMany({ motorcycle: motorcycle._id })
   await motorcycle.deleteOne()
   res.status(200).json({ message: 'Motorcycle deleted successfully' })
 })

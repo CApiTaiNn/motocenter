@@ -15,6 +15,11 @@ function getItems() {
       to: '/admin/listMoto'
     },
     {
+      label: 'Retours',
+      icon: 'i-lucide-clipboard-check',
+      to: '/admin/reports'
+    },
+    {
       label: 'Statistiques',
       icon: 'i-lucide-chart-pie',
       to: '/admin/analytics'

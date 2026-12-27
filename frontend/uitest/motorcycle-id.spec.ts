@@ -53,6 +53,17 @@ async function setup(page: Page, opts: SetupOptions = {}) {
     json(route, maxStats)
   )
 
+  // OwnerReports.vue: no report shared yet
+  await page.route('**/api/v1/owner-reports/motorcycle/*', (route) =>
+    json(route, {
+      count: 0,
+      consumption: null,
+      maintenanceCost: null,
+      mileage: null,
+      reviews: []
+    })
+  )
+
   // fetchData(): GET motorcycles?filter={_id}&project=all
   // The trailing `*` matches the query but not a `/segment`, so it never
   // swallows motorcycles/max-stats above.
@@ -284,4 +295,37 @@ test('a comment reveals the reply box when "Répondre" is clicked', async ({
   await expect(
     page.getByRole('button', { name: 'Envoyer ma réponse' })
   ).toBeVisible()
+})
+
+test('shows the averages and opinions shared by owners', async ({ page }) => {
+  await setup(page, {
+    extra: async (p) => {
+      await p.route('**/api/v1/owner-reports/motorcycle/*', (route) =>
+        json(route, {
+          count: 12,
+          consumption: { average: 4.83, count: 12 },
+          maintenanceCost: { average: 300, count: 1 },
+          mileage: null,
+          reviews: [
+            {
+              _id: 'r1',
+              user: null,
+              mileage: 12000,
+              pros: 'Très agile',
+              createdAt: '2026-12-01T10:00:00.000Z'
+            }
+          ]
+        })
+      )
+    }
+  })
+  await visitViaSpa(page, URL)
+
+  await expect(page.getByText('4,8 L/100 km')).toBeVisible()
+  await expect(page.getByText('Moyenne de 12 propriétaires')).toBeVisible()
+  await expect(page.getByText('Selon 1 propriétaire')).toBeVisible()
+  await expect(page.getByText('Ancien membre')).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'partager mes données' })
+  ).toHaveAttribute('href', `/contribuer?moto=${MOTO_ID}`)
 })
