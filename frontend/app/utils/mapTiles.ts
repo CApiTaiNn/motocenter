@@ -1,4 +1,5 @@
 import type { MapItem } from '~/types/ride'
+import { IGN_PHOTOS } from '~/utils/aerialPhotos'
 
 export interface ITileSource {
   url: string
@@ -38,58 +39,52 @@ export function baseTiles(maptilerKey: string): {
   }
 }
 
-/** Base layers offered in the map's layer picker. Satellite needs a MapTiler key. */
+/**
+ * Base layers of the 3D ride map, the default one first. The dark and light ones
+ * are the street map in shades of grey, coloured in rideMapStyle.
+ */
 export function mapBaseLayers(maptilerKey: string): MapItem[] {
-  const tiles = baseTiles(maptilerKey)
+  const { streets } = baseTiles(maptilerKey)
   return [
-    { label: 'Par défaut', id: 'default', icon: 'i-lucide-map', ...tiles.streets },
     {
-      label: 'OSM',
-      id: 'osm',
-      icon: 'i-lucide-earth',
-      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      attribution: '&copy; OSM'
+      label: 'Satellite',
+      id: 'satellite',
+      icon: 'i-lucide-satellite',
+      ...aerialTiles(maptilerKey)
     },
-    ...(tiles.satellite
-      ? [{ label: 'Satellite', id: 'satellite', icon: 'i-lucide-satellite', ...tiles.satellite }]
-      : []),
-    {
-      label: 'Sombre',
-      id: 'dark',
-      icon: 'i-lucide-moon',
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; CartoDB'
-    },
-    {
-      label: 'Clair',
-      id: 'clair',
-      icon: 'i-lucide-sun',
-      url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; CartoDB'
-    }
+    { label: 'Plan', id: 'streets', icon: 'i-lucide-map', ...streets },
+    { label: 'Sombre', id: 'dark', icon: 'i-lucide-moon', ...streets },
+    { label: 'Clair', id: 'light', icon: 'i-lucide-sun', ...streets }
   ]
 }
 
 /**
  * Aerial photos for the 3D view: MapTiler when a key is set, otherwise the
- * free IGN photos, which only cover France.
+ * free IGN photos, detailed in France and coarser elsewhere.
  */
 export function aerialTiles(maptilerKey: string): ITileSource {
   return (
     baseTiles(maptilerKey).satellite ?? {
-      url:
-        'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
-        '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg' +
-        '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      url: `${IGN_PHOTOS}://{z}/{x}/{y}`,
       attribution: '&copy; IGN'
     }
   )
 }
 
 /** Elevation tiles (Terrarium encoding), free and without a key. */
-export const TERRAIN_TILES: ITileSource & { maxZoom: number } = {
+export const TERRAIN_TILES: ITileSource & { smoothZoom: number } = {
   url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
   attribution:
     'Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Tilezen Joerd</a>',
-  maxZoom: 15
+  smoothZoom: 12
+}
+
+/**
+ * Vector tiles for the names drawn over the aerial photos (towns, mountain
+ * passes, road numbers). Free, without a key, commercial use allowed. Their
+ * attribution comes with the tiles.
+ */
+export const LABEL_TILES = {
+  url: 'https://tiles.openfreemap.org/planet',
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf'
 }

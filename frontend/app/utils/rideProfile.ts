@@ -110,26 +110,12 @@ export const colorSections = (
   return sections
 }
 
-/**
- * Amplification du relief : × 1,5 en montagne, davantage là où il est doux,
- * sinon une balade en Bretagne paraît plate.
- */
-export const reliefExaggeration = (elevations: number[]): number => {
-  if (!elevations.length) return 1.5
-  let min = Infinity
-  let max = -Infinity
-  for (const e of elevations) {
-    min = Math.min(min, e)
-    max = Math.max(max, e)
-  }
-  return clamp(Math.round((900 / Math.max(max - min, 1)) * 2) / 2, 1.5, 5)
-}
-
 /** Altitude en mètres d'un pixel Terrarium. */
 export const terrariumElevation = (r: number, g: number, b: number): number =>
   r * 256 + g + b / 256 - 32768
 
-const toPixel = ([lng, lat]: LngLat, zoom: number) => {
+/** Position en pixels sur la carte du monde, à un zoom donné (tuiles de 256 px). */
+export const toPixel = ([lng, lat]: LngLat, zoom: number) => {
   const size = TILE_SIZE * 2 ** zoom
   const sin = Math.sin((lat * Math.PI) / 180)
   return {

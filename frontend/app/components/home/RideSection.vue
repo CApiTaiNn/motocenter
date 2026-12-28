@@ -147,10 +147,10 @@ onBeforeUnmount(() => {
   previewMap = null
 })
 
-// Open the ride on the full map: /ride focuses the marker via the `ride` query
-// param and scrolls to the map.
-const goToRide = (rideId: string) =>
-  navigateTo({ path: '/ride', query: { ride: rideId, scroll: 'true' } })
+// Open the ride on the full map: /ride focuses it via the `ride` query param and
+// scrolls to the map. `fly` also starts the 3D flyover.
+const goToRide = (rideId: string, options: { fly?: 'true' } = {}) =>
+  navigateTo({ path: '/ride', query: { ride: rideId, scroll: 'true', ...options } })
 </script>
 
 <template>
@@ -196,7 +196,8 @@ const goToRide = (rideId: string) =>
             <CardRide
               :ride="ride"
               :color="colorMap[ride._id]"
-              @select="goToRide"
+              @select="(rideId: string) => goToRide(rideId)"
+              @flyover="(rideId: string) => goToRide(rideId, { fly: 'true' })"
               @update:like="(n) => (ride.like = n)"
               @update:participants="(list) => (ride.participating_user = list)"
             />

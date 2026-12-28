@@ -1,12 +1,6 @@
 /* Theme for Leaflet and Leaflet-Draw controls inside DisplayMapRide (scoped to it). */
 
 /* --- LEAFLET UI CUSTOM --- */
-:deep(.custom-dynamic-pin) {
-  background: transparent !important;
-  border: none !important;
-  display: block !important;
-}
-
 :deep(.u-select-menu-trigger),
 :deep(.u-button-subtle),
 :deep(.u-input) {

@@ -66,7 +66,7 @@ const emit = defineEmits([
   'update:like',
   'update:participants',
   'select',
-  'view3d'
+  'flyover'
 ])
 
 const dotColor = computed(() => props.color ?? RIDE_FALLBACK_COLOR)
@@ -283,12 +283,12 @@ onMounted(async () => {
           <!-- .stop : ne pas déclencher aussi la sélection de la carte -->
           <UButton
             icon="i-lucide-mountain"
-            label="Voir en 3D"
+            label="Survoler en 3D"
             size="xs"
             color="neutral"
             variant="ghost"
             class="cursor-pointer bg-white/15 text-white! hover:bg-white/30 max-[480px]:justify-center"
-            @click.stop="emit('view3d', props.ride._id)"
+            @click.stop="emit('flyover', props.ride._id)"
             @keydown.enter.stop
           />
 

@@ -4,8 +4,7 @@ import {
   RIDE_LENGTH_COLOR_SCALE,
   buildRideColorMap,
   getMax,
-  getUniqueValues,
-  getWeightByZoom
+  getUniqueValues
 } from '~/utils/ride'
 
 const ride = (fields: Partial<IRide>) => fields as IRide
@@ -44,11 +43,5 @@ describe('buildRideColorMap', () => {
     expect(buildRideColorMap([ride({ _id: 'only', distance: 500 })])).toEqual({
       only: RIDE_LENGTH_COLOR_SCALE[0]
     })
-  })
-})
-
-describe('getWeightByZoom', () => {
-  it('draws thicker lines as the map zooms in', () => {
-    expect([5, 8, 12, 15].map(getWeightByZoom)).toEqual([3, 5, 7, 9])
   })
 })

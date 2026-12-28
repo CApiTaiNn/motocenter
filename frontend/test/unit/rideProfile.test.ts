@@ -7,7 +7,6 @@ import {
   classOf,
   colorSections,
   readElevations,
-  reliefExaggeration,
   sampleRoute,
   sampleStep,
   slopes,
@@ -79,15 +78,6 @@ describe('colorSections', () => {
     const sections = colorSections(samples, [0, 0, 20, 20], SLOPE_CLASSES)
     expect(sections.map((s) => s.points.length)).toEqual([2, 3])
     expect(sections[0]!.points.at(-1)).toEqual(sections[1]!.points[0])
-  })
-})
-
-describe('reliefExaggeration', () => {
-  it('amplifies gentle rides more than mountain ones', () => {
-    expect(reliefExaggeration([1400, 2640])).toBe(1.5)
-    expect(reliefExaggeration([30, 260])).toBe(4)
-    expect(reliefExaggeration([10, 10])).toBe(5)
-    expect(reliefExaggeration([])).toBe(1.5)
   })
 })
 
