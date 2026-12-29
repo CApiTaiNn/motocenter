@@ -66,7 +66,9 @@ export function aerialTiles(maptilerKey: string): ITileSource {
   return (
     baseTiles(maptilerKey).satellite ?? {
       url: `${IGN_PHOTOS}://{z}/{x}/{y}`,
-      attribution: '&copy; IGN'
+      // Licence Ouverte : usage libre, en citant la source (un lien vers elle suffit)
+      attribution:
+        '<a href="https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-ORTHO" target="_blank" rel="noopener">&copy; IGN</a>'
     }
   )
 }
