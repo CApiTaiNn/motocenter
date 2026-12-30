@@ -1,0 +1,11 @@
+Model Information:
+* title:	Suzuki GSXR 750
+* source:	https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622
+* author:	Silyboy (https://sketchfab.com/kaleemullah550)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Suzuki GSXR 750" (https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622) by Silyboy (https://sketchfab.com/kaleemullah550) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

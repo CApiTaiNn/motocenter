@@ -17,8 +17,8 @@ const logos = Object.values(modules).map((mod) => mod as string)
       >
         <img
           :src="card"
-          :alt="`Sponsor ${card}`"
-          class="max-h-full max-w-full rounded-[20px] object-contain"
+          alt=""
+          class="max-h-full max-w-full rounded-lg object-contain"
         />
       </div>
     </div>

@@ -8,7 +8,7 @@ import {
 } from '~/utils/ride'
 import CardRide from '~/components/ride/CardRide.vue'
 
-// Direction owned by the parent (see ComparoSection) — defaults to non-reversed.
+// Direction owned by the parent — defaults to non-reversed.
 withDefaults(defineProps<{ reverse?: boolean }>(), { reverse: false })
 
 // The latest rides for the homepage teaser — the full map lives on /ride. The
@@ -164,11 +164,8 @@ const goToRide = (rideId: string, options: { fly?: 'true' } = {}) =>
   >
     <div class="flex w-full max-w-sm flex-1 flex-col gap-6 max-lg:max-w-none!">
       <div class="flex flex-col gap-3">
-        <h2>Roulez sur de <span class="text-(--ui-primary)">nouveaux itinéraires</span></h2>
-        <p class="max-lg:text-sm!">
-          Découvrez les balades partagées par la communauté et planifiez votre
-          prochaine sortie.
-        </p>
+        <h2>Balades partagées par les membres</h2>
+        <p class="max-lg:text-sm!">Tracé, distance et durée de chaque balade.</p>
       </div>
 
       <div v-if="rides.length" class="flex flex-col gap-2">
@@ -226,13 +223,13 @@ const goToRide = (rideId: string, options: { fly?: 'true' } = {}) =>
         </div>
       </div>
 
-      <UButton size="xl" color="primary" to="/ride" class="self-start rounded-full text-white">
-        Explorer la carte
+      <UButton size="xl" color="primary" to="/ride" class="self-start text-white">
+        Voir la carte
       </UButton>
     </div>
 
     <div
-      class="relative aspect-square w-full max-w-lg flex-2 overflow-hidden rounded-[20px] border border-(--border-gray) max-lg:max-w-none!"
+      class="relative aspect-square w-full max-w-lg flex-2 overflow-hidden rounded-lg border border-(--border-gray) max-lg:max-w-none!"
     >
       <div ref="mapEl" class="size-full"></div>
     </div>

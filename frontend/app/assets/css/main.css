@@ -232,3 +232,59 @@ body {
   max-width: 1200px;
   margin-inline: auto;
 }
+
+/* Scroll scenes: a tall section (.fx-scene) pins its .fx-stage while the page
+   scrolls through it. useScrollScene writes the progress to --p. */
+.fx-scene {
+  --p: 0;
+  position: relative;
+}
+/* Pinned below the sticky navigation bar (4rem tall). */
+.fx-stage {
+  position: sticky;
+  top: 4rem;
+  height: calc(100vh - 4rem);
+  height: calc(100svh - 4rem);
+  overflow: hidden;
+}
+/* Large outlined display text set in the logo font. */
+.fx-outline {
+  font-family: 'krona-one', sans-serif;
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--ui-primary) 55%, transparent);
+  white-space: nowrap;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-scene {
+    height: auto !important;
+  }
+  .fx-stage {
+    position: static;
+    height: auto;
+    min-height: 0;
+    padding-block: 4rem;
+  }
+}
+
+/* Page change: short fade and rise. */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+}

@@ -34,6 +34,8 @@ export default withNuxt(
         'error',
         {
           ignore: [
+            // Scroll scene hooks driven by the --p variable (useScrollScene)
+            '^fx-',
             // @keyframes animation hooks
             '^spinner$',
             '^loader-icon$',

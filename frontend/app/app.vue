@@ -31,7 +31,7 @@ useSeoMeta({
   <div>
     <LoadingOverlay :is-loading="isLoading" />
     <NuxtLayout>
-      <NuxtPage />
+      <NuxtPage :transition="{ name: 'page', mode: 'out-in' }" />
     </NuxtLayout>
   </div>
 </template>

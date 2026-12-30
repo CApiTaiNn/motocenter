@@ -49,6 +49,23 @@ useSeoMeta({
       est interdite.
     </p>
 
+    <h2>Crédits</h2>
+    <p>
+      La moto en 3D de la page d'accueil reprend le modèle
+      <a
+        href="https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622"
+        target="_blank"
+        rel="noopener"
+        >« Suzuki GSXR 750 »</a
+      >
+      de
+      <a href="https://sketchfab.com/kaleemullah550" target="_blank" rel="noopener">Silyboy</a>,
+      sous licence
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+        >CC BY 4.0</a
+      >.
+    </p>
+
     <h2>Contact</h2>
     <p>
       Pour toute question, écrivez à
