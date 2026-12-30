@@ -67,6 +67,15 @@ test.describe('home page (/)', () => {
     )
   })
 
+  test('RideSection card flies over its ride on the 3D map', async ({ page }) => {
+    await visitViaSpa(page, '/')
+    // /ride cleans its address right after reading it, so catch the navigation.
+    await Promise.all([
+      page.waitForURL(`/ride?ride=${rides[0]!._id}&scroll=true&fly=true`),
+      page.getByRole('button', { name: 'Survoler en 3D', exact: true }).click()
+    ])
+  })
+
   test('RideSection "Explorer la carte" button links to /ride', async ({
     page
   }) => {

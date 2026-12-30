@@ -14,8 +14,8 @@ export const LOGGED_IN_USER = {
 }
 
 // Builds a minimal valid GeoJSON LineString whose first point drives both the
-// marker position and the "is this ride visible on screen" test in
-// DisplayMapRide (ride.geom.features[0].geometry.coordinates[0]).
+// pin position and the "is this ride visible on screen" test in RideMap3D
+// (ride.geom.features[0].geometry.coordinates[0]).
 const line = (coords: number[][]) => ({
   type: 'FeatureCollection',
   features: [
@@ -27,8 +27,9 @@ const line = (coords: number[][]) => ({
   ]
 })
 
-// Map mounts centred on [48.26, -3] (Brittany) at zoom 9, so every start point
-// below sits inside the initial bounds -> the ride shows in the side panel.
+// Map mounts centred on [48.26, -3] (Brittany) at zoom 8, so every start point
+// below sits inside the initial bounds -> the ride shows in the side panel. The
+// two starts are close: one pin groups them until the map zooms in.
 const CENTER: [number, number] = [-3, 48.26]
 
 // A plain ride that passes every quick filter (short, close, recent).
@@ -111,6 +112,13 @@ export async function setupRideMocks(
 ) {
   await page.route(API, (route) =>
     json(route, { error: `unmocked API call: ${route.request().url()}` }, 500)
+  )
+
+  // Map images, names and elevations: tests don't depend on outside services, and
+  // the page must work without them.
+  await page.route(
+    /data\.geopf\.fr|elevation-tiles-prod|openfreemap\.org|tile\.openstreetmap\.org/,
+    (route) => route.abort()
   )
 
   // GET /users/:id — the CardRide creator lookup (never /users/account).

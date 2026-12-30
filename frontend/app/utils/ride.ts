@@ -24,55 +24,6 @@ export const getMapPinSvg = (color: string) => {
 `
 }
 
-/**
- * Point de départ d'une balade ([lng, lat]), ou null si le tracé est vide ou
- * abîmé. À tester avant de placer la balade sur la carte.
- */
-export const getRideStart = (ride: IRide): number[] | null => {
-  const start = ride.geom?.features?.[0]?.geometry?.coordinates?.[0]
-  return Array.isArray(start) &&
-    Number.isFinite(start[0]) &&
-    Number.isFinite(start[1])
-    ? start
-    : null
-}
-
-/**
- * Popup d'une balade : titre, distance et durée, à côté du point de départ avec
- * une flèche qui le vise. Elle se place à l'opposé du tracé pour ne pas le
- * recouvrir.
- */
-export const buildRidePopup = (L: any, ride: IRide) => {
-  const hour = Math.floor(ride.duration)
-  const minutes = Math.round((ride.duration - hour) * 60)
-
-  // Contenu en nœuds DOM (textContent), jamais en chaîne HTML : Leaflet rend les
-  // chaînes telles quelles, un titre piégé pourrait injecter du script.
-  const content = document.createElement('div')
-  content.className = 'ride-detail-container'
-  const titleEl = document.createElement('span')
-  titleEl.textContent = ride.title
-  content.appendChild(titleEl)
-  content.appendChild(document.createElement('br'))
-  content.append(`${ride.distance}km - ${hour}h ${minutes}min`)
-
-  const coords = ride.geom.features[0].geometry.coordinates
-  const start = coords[0]
-  let dLng = 0
-  for (const p of coords) dLng += p[0] - start[0]
-  const side = dLng >= 0 ? 'left' : 'right'
-
-  return {
-    content,
-    options: {
-      offset: L.point(side === 'left' ? -120 : 120, 34),
-      maxWidth: 180,
-      // La flèche est sur le bord tourné vers le départ.
-      className: `ride-popup ride-popup--tail-${side === 'left' ? 'right' : 'left'}`
-    }
-  }
-}
-
 // Échelle de couleur des balades, des plus courtes aux plus longues :
 // vert → bleu → jaune → rouge.
 export const RIDE_LENGTH_COLOR_SCALE = [
@@ -102,14 +53,8 @@ export const buildRideColorMap = (rides: IRide[]): Record<string, string> => {
   return map
 }
 
-export const getWeightByZoom = (zoom: number) => {
-  if (zoom < 8) return 3
-  if (zoom < 10) return 5
-  if (zoom < 13) return 7
-  return 9
-}
-
-export function useFullScreenMap(mapInstance: Ref<any>) {
+/** `mapInstance` : carte Leaflet à redimensionner. La carte 3D le fait seule. */
+export function useFullScreenMap(mapInstance?: Ref<any>) {
   const isFullScreen = ref(false)
 
   const toggleFullScreen = () => {
@@ -117,7 +62,7 @@ export function useFullScreenMap(mapInstance: Ref<any>) {
 
     // On attend la fin de la transition CSS (0.3s dans votre style)
     setTimeout(() => {
-      if (mapInstance.value) {
+      if (mapInstance?.value) {
         // Indispensable pour que Leaflet recalcule sa taille
         mapInstance.value.invalidateSize()
       }

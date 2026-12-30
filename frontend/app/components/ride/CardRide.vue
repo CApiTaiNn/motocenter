@@ -62,7 +62,12 @@ const participantsAvatars = computed(() => {
   })
 })
 
-const emit = defineEmits(['update:like', 'update:participants', 'select'])
+const emit = defineEmits([
+  'update:like',
+  'update:participants',
+  'select',
+  'flyover'
+])
 
 const dotColor = computed(() => props.color ?? RIDE_FALLBACK_COLOR)
 
@@ -274,6 +279,18 @@ onMounted(async () => {
               <p class="text-xs!">Chargement...</p>
             </template>
           </div>
+
+          <!-- .stop : ne pas déclencher aussi la sélection de la carte -->
+          <UButton
+            icon="i-lucide-mountain"
+            label="Survoler en 3D"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            class="cursor-pointer bg-white/15 text-white! hover:bg-white/30 max-[480px]:justify-center"
+            @click.stop="emit('flyover', props.ride._id)"
+            @keydown.enter.stop
+          />
 
           <div v-if="ride.is_event" class="flex items-center gap-3 max-[480px]:w-full max-[480px]:flex-wrap max-[480px]:justify-start">
             <UButton

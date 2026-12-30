@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { appName } = useRuntimeConfig().public
+const { appName, maptilerKey, orsKey } = useRuntimeConfig().public
 
 useSeoMeta({
   title: 'Politique de confidentialité',
@@ -8,7 +8,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalPage title="Politique de confidentialité" updated="21 août 2026">
+  <LegalPage title="Politique de confidentialité" updated="29 décembre 2026">
     <p>
       Cette politique explique quelles données nous collectons, pourquoi, et
       quels sont vos droits. Elle respecte le Règlement général sur la protection
@@ -44,6 +44,23 @@ useSeoMeta({
       stockage des images (Supabase) et envoi d'emails (Resend). Nous ne vendons
       pas vos données.
     </p>
+    <p>
+      Les cartes et les balades utilisent aussi des services extérieurs, que votre
+      navigateur contacte directement. Ils reçoivent votre adresse IP, ainsi que la
+      zone, l'adresse ou le tracé demandés, mais aucune information de votre compte :
+    </p>
+    <ul>
+      <li v-if="maptilerKey">plan et photos aériennes : MapTiler</li>
+      <template v-else>
+        <li>plan : OpenStreetMap</li>
+        <li>photos aériennes : IGN</li>
+      </template>
+      <li>noms des lieux : OpenFreeMap</li>
+      <li>relief : Amazon Web Services</li>
+      <li>recherche d'adresses et de communes : api-adresse.data.gouv.fr et geo.api.gouv.fr</li>
+      <li>calcul d'itinéraire : {{ orsKey ? 'OpenRouteService' : 'OSRM' }}</li>
+      <li>photo par défaut des balades : Unsplash</li>
+    </ul>
 
     <h2>5. Durée de conservation</h2>
     <p>

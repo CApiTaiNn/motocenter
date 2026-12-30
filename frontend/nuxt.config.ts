@@ -43,10 +43,13 @@ export default defineNuxtConfig({
   css: [
     '~/assets/css/main.css',
     'leaflet/dist/leaflet.css',
-    'leaflet-draw/dist/leaflet.draw.css',
-    'leaflet.markercluster/dist/MarkerCluster.css',
-    'leaflet.markercluster/dist/MarkerCluster.Default.css'
+    'leaflet-draw/dist/leaflet.draw.css'
   ],
+  vite: {
+    // Chargé par la carte 3D : sans pré-bundling, Vite rechargerait la page en
+    // dev à la première ouverture.
+    optimizeDeps: { include: ['maplibre-gl'] }
+  },
   icon: {
     provider: 'server',
     serverBundle: {

@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test'
 import { setupRideMocks } from './fixtures/ride-index'
 
 // The map filter bar (layer select, search, "Filtres", quick filters) lives in
-// the .filters panel; the enlarge button and side panel are siblings inside
-// .map-container.
+// the .filters panel; the 2D and full-screen buttons and the side panel are
+// siblings inside .map-container. The 3D map itself is covered in ride-3d.spec.
 const filters = (page: Page) => page.locator('.filters')
 const sidebar = (page: Page) => page.locator('.sidebar')
 
@@ -40,12 +40,12 @@ test.describe('/ride map page', () => {
     await gotoRide(page)
 
     // Default basemap label is shown in the select trigger.
-    await expect(filters(page).getByText('Par défaut')).toBeVisible()
-    await filters(page).getByText('Par défaut').click()
+    await expect(filters(page).getByText('Satellite')).toBeVisible()
+    await filters(page).getByText('Satellite').click()
 
-    await page.getByRole('option', { name: 'OSM' }).click()
+    await page.getByRole('option', { name: 'Plan' }).click()
 
-    await expect(filters(page).getByText('OSM')).toBeVisible()
+    await expect(filters(page).getByText('Plan')).toBeVisible()
   })
 
   test('"Filtres" button opens the FormFilters panel', async ({ page }) => {
@@ -116,13 +116,10 @@ test.describe('/ride map page', () => {
     const mapContainer = page.locator('.map-container')
     await expect(mapContainer).not.toHaveClass(/is-fullscreen/)
 
-    // The enlarge toggle is the first (icon-only) button in the .z-1010 overlay
-    // container — the class is on the wrapper div, not the button itself.
-    const enlargeButton = page.locator('.z-1010 button').first()
-    await enlargeButton.click()
+    await page.getByRole('button', { name: 'Afficher la carte en plein écran' }).click()
     await expect(mapContainer).toHaveClass(/is-fullscreen/)
 
-    await enlargeButton.click()
+    await page.getByRole('button', { name: 'Quitter le plein écran' }).click()
     await expect(mapContainer).not.toHaveClass(/is-fullscreen/)
   })
 
