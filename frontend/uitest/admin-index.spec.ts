@@ -21,11 +21,11 @@ test.describe('/admin dashboard', () => {
 
   test('renders the four stat cards from the mocked API', async ({ page }) => {
     await blockUnmockedApi(page)
-    // Defaults give a 5-user "today" list and a 7-post "today" list.
+    // Defaults: 5 new users and 7 new posts today.
     await mockAdminApi(page, { usersCount: 42, motosCount: 128 })
     await openAdmin(page)
 
-    // Values: users/count, motorcycles/count, users list length, posts length.
+    // Values come from admin/summary.
     await expect(page.getByText('42', { exact: true })).toBeVisible()
     await expect(page.getByText('128', { exact: true })).toBeVisible()
     await expect(page.getByText('5', { exact: true })).toBeVisible()
@@ -33,7 +33,7 @@ test.describe('/admin dashboard', () => {
 
     // Titles (skip "Motos" here — it also names a sidebar nav link).
     await expect(
-      page.getByText('Utilisateurs', { exact: true })
+      page.getByRole('main').getByText('Utilisateurs', { exact: true })
     ).toBeVisible()
     await expect(
       page.getByText("Nouveaux utilisateurs aujourd'hui")

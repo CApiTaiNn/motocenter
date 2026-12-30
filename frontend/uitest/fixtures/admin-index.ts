@@ -16,30 +16,15 @@ export const adminUser: IUser = {
   idMoto: ''
 }
 
-function makeUser(id: string): IUser {
-  return {
-    _id: id,
-    firstname: 'User',
-    lastname: id,
-    pseudo: `user-${id}`,
-    email: `user-${id}@moto.test`,
-    isAdmin: false,
-    password: '',
-    image: '',
-    idMoto: ''
-  }
-}
-
 export interface AdminApiState {
   // `users/account` payload. `null` fulfils a 401 so we can exercise the guard
   // (non-admin / unauthenticated visitor).
   account?: IUser | null
   usersCount?: number
   motosCount?: number
-  // Rows returned by the "today" list endpoints; the dashboard renders their
-  // `.length` as the "new users / posts today" stats.
-  users?: IUser[]
-  posts?: unknown[]
+  // New users / posts since midnight, as counted by admin/summary.
+  newUsers?: number
+  newPosts?: number
   // Hold back the stat endpoints (counts + today lists) by this many ms so a
   // test can observe the loading skeletons before the values resolve. The
   // `users/account` probe is never delayed, so the auth guard still passes fast.
@@ -56,16 +41,8 @@ export async function mockAdminApi(page: Page, state: AdminApiState = {}) {
   const account = state.account === undefined ? adminUser : state.account
   const usersCount = state.usersCount ?? 42
   const motosCount = state.motosCount ?? 128
-  const users = state.users ?? [
-    makeUser('1'),
-    makeUser('2'),
-    makeUser('3'),
-    makeUser('4'),
-    makeUser('5')
-  ]
-  const posts =
-    state.posts ??
-    Array.from({ length: 7 }, (_, i) => ({ _id: `post-${i + 1}` }))
+  const newUsers = state.newUsers ?? 5
+  const newPosts = state.newPosts ?? 7
 
   const statDelayMs = state.statDelayMs ?? 0
   const delay = () =>
@@ -80,21 +57,14 @@ export async function mockAdminApi(page: Page, state: AdminApiState = {}) {
         ? json(route, { users: account })
         : json(route, { error: 'unauthorized' }, 401)
     }
-    if (pathname.endsWith('/users/count')) {
+    if (pathname.endsWith('/admin/summary')) {
       await delay()
-      return json(route, usersCount)
-    }
-    if (pathname.endsWith('/motorcycles/count')) {
-      await delay()
-      return json(route, motosCount)
-    }
-    if (pathname.endsWith('/posts')) {
-      await delay()
-      return json(route, { posts })
-    }
-    if (pathname.endsWith('/users')) {
-      await delay()
-      return json(route, { users })
+      return json(route, {
+        users: usersCount,
+        motorcycles: motosCount,
+        newUsers,
+        newPosts
+      })
     }
 
     // Anything else (home-page calls, sub-page data) hits blockUnmockedApi.

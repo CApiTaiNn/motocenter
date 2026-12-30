@@ -12,10 +12,47 @@ import {
 } from '../utils/auth'
 import { fetchList } from '../utils/list'
 import { summarizeReactionsMany } from '../utils/reactions'
+import { makeUserRateLimiter } from '../utils/rateLimit'
+import { HttpError } from '../utils/errors'
 
 const router = Router()
 
 const RIDE_REACTIONS = [{ array: 'liked_id', flag: 'likedByMe' }]
+
+const MAX_FEATURES = 50
+
+const isLngLat = (point: unknown): boolean =>
+  Array.isArray(point) &&
+  typeof point[0] === 'number' &&
+  typeof point[1] === 'number' &&
+  Math.abs(point[0]) <= 180 &&
+  Math.abs(point[1]) <= 90
+
+// The map reads the first point of the first feature as the start of the ride.
+// A ride without it would break the map for every visitor, so refuse it here.
+function assertValidGeom(geom: unknown): void {
+  const features = (geom as { features?: unknown } | null)?.features
+  const route = Array.isArray(features)
+    ? (features[0] as { geometry?: { type?: unknown; coordinates?: unknown } })
+    : undefined
+  const coordinates = route?.geometry?.coordinates
+  if (
+    !Array.isArray(features) ||
+    features.length > MAX_FEATURES ||
+    route?.geometry?.type !== 'LineString' ||
+    !Array.isArray(coordinates) ||
+    coordinates.length < 2 ||
+    !coordinates.every(isLngLat)
+  ) {
+    throw new HttpError(400, 'Invalid route', 'INVALID_GEOM')
+  }
+}
+
+function assertPositiveNumber(value: unknown, field: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new HttpError(400, `Invalid ${field}`)
+  }
+}
 
 // Whether an event's date/hour is already in the past (Europe/Paris). Computed
 // on read instead of being persisted, so listing rides never mutates them.
@@ -179,6 +216,7 @@ router.get('/count', async (req, res) => {
 router.post(
   '/',
   authenticateToken,
+  makeUserRateLimiter(20),
   async (req: Request, res) => {
     const { id: userId } = getAuthUser(req)
     const {
@@ -194,7 +232,11 @@ router.post(
       dateEvent,
       hourEvent,
       geom
-    } = req.body as ICreateRideBody
+    } = (req.body ?? {}) as ICreateRideBody
+
+    assertValidGeom(geom)
+    assertPositiveNumber(duration, 'duration')
+    assertPositiveNumber(distance, 'distance')
 
     const colors = Object.values(RideColor)
     const randomColor = colors[Math.floor(Math.random() * colors.length)]

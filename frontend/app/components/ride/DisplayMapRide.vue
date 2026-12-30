@@ -8,6 +8,7 @@ import {
   getWeightByZoom,
   getMapPinSvg,
   buildRidePopup,
+  getRideStart,
   buildRideColorMap,
   RIDE_FALLBACK_COLOR
 } from '~/utils/ride'
@@ -177,7 +178,8 @@ const updateVisibleRides = () => {
 
   // On filtre la liste déjà filtrée pour y ajouter la contrainte des bounds
   visibleRides.value = filteredRides.value.filter((ride) => {
-    const startPoint = ride.geom.features[0].geometry.coordinates[0]
+    const startPoint = getRideStart(ride)
+    if (!startPoint) return false
 
     return bounds.contains(
       L_instance.value.latLng(startPoint[1], startPoint[0])
@@ -221,6 +223,10 @@ const renderRides = (isZooming = false) => {
   markersById = {}
 
   filteredRides.value.forEach((ride: IRide) => {
+    // Une balade sans tracé valide ferait planter toute la carte
+    const start = getRideStart(ride)
+    if (!start) return
+
     // Couleur attribuée par rang de longueur (vert → rouge)
     const rideColor = rideColorMap.value[ride._id] || RIDE_FALLBACK_COLOR
 
@@ -231,7 +237,6 @@ const renderRides = (isZooming = false) => {
       className: 'custom-dynamic-pin'
     })
 
-    const start = ride.geom.features[0].geometry.coordinates[0]
     const popup = buildRidePopup(L, ride)
 
     // Création du marker du point de départ

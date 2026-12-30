@@ -6,6 +6,7 @@ const messageSchema = new Schema(
   {
     content: {
       type: String,
+      maxlength: 5000,
       required: true
     },
     description: {

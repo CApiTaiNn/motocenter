@@ -185,10 +185,24 @@ const resetForm = () => {
 // `code` avoids matching on the backend's English message text.
 const applyApiError = (err: any) => {
   switch (err?.data?.code) {
+    case 'BANNED_WORD':
     case 'PSEUDO_TAKEN':
-      submitError.value = 'Ce pseudo est déjà utilisé'
+      submitError.value =
+        err.data.code === 'BANNED_WORD'
+          ? 'Ce pseudo contient un mot interdit'
+          : 'Ce pseudo est déjà utilisé'
       formErrors.value = [{ name: 'pseudo', message: submitError.value }]
       currentStep.value = 2
+      break
+    case 'INVALID_PSEUDO':
+      submitError.value =
+        'Pseudo refusé : 2 à 30 lettres, chiffres, tirets, points ou « _ », sans espace'
+      formErrors.value = [{ name: 'pseudo', message: submitError.value }]
+      currentStep.value = 2
+      break
+    case 'INVALID_EMAIL':
+      submitError.value = "L'email n'est pas valide"
+      formErrors.value = [{ name: 'email', message: submitError.value }]
       break
     case 'EMAIL_TAKEN':
       submitError.value = 'Un compte existe déjà avec cet e-mail.'

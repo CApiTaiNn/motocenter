@@ -1,5 +1,24 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
+
 const appName: string = useRuntimeConfig().public.appName
+const { user, logout } = useAuth()
+
+const menuItems = computed<DropdownMenuItem[][]>(() => [
+  [{ label: user.value?.pseudo ?? 'Admin', type: 'label' }],
+  [
+    { label: 'Retour au site', icon: 'i-lucide-arrow-left', to: '/' },
+    {
+      label: 'Se déconnecter',
+      icon: 'i-lucide-log-out',
+      color: 'error',
+      onSelect: async () => {
+        await logout()
+        await navigateTo('/')
+      }
+    }
+  ]
+])
 </script>
 
 <template>
@@ -19,12 +38,16 @@ const appName: string = useRuntimeConfig().public.appName
           >BACK OFFICE</span
         >
       </div>
-      <div class="group relative flex cursor-pointer items-center gap-2">
-        <UIcon
-          name="i-lucide-circle-user-round"
-          class="size-[36px] text-(--ui-text-muted) transition-colors duration-200 group-hover:text-(--text-color)"
+      <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          :avatar="{ src: user?.image || undefined, alt: user?.pseudo ?? 'Admin', icon: 'i-lucide-circle-user-round' }"
+          :label="user?.pseudo"
+          trailing-icon="i-lucide-chevron-down"
+          aria-label="Menu du compte"
         />
-      </div>
+      </UDropdownMenu>
     </div>
   </header>
 </template>

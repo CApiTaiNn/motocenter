@@ -106,7 +106,7 @@ export function useComparoComments(
         console.error('Error posting comment:', error)
         toast.add({
           title: 'Erreur',
-          description: "Votre commentaire n'a pas pu être ajouté.",
+          description: apiErrorMessage(error, "Votre commentaire n'a pas pu être ajouté."),
           color: 'error'
         })
       }

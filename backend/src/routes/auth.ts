@@ -7,6 +7,7 @@ import { generateToken, hashToken } from '../utils/tokens'
 import { sendPasswordResetEmail, sendWelcomeEmail } from '../utils/mail'
 import { validatePassword } from '../utils/passwordPolicy'
 import { issueSession } from '../utils/session'
+import { findUserByEmail } from '../utils/identity'
 
 const { verify, hash } = argon2PasswordHasher
 
@@ -108,7 +109,7 @@ router.post('/', async (req: Request, res: Response) => {
         .json({ message: 'Email ou mot de passe incorrect' })
     }
 
-    const user = await User.findOne({ email }).select('+password')
+    const user = await findUserByEmail(email, '+password')
 
     // Always run argon2, even for an unknown email, so a missing account costs
     // the same time as a wrong password (no user enumeration by timing).
@@ -165,19 +166,45 @@ router.post('/google', async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Google account not verified' })
     }
 
-    let user = await User.findOne({ email: payload.email })
+    let user = await findUserByEmail(payload.email)
     if (!user) {
       user = await User.create({
-        firstname: payload.given_name || payload.name || 'Utilisateur',
-        lastname: payload.family_name || payload.given_name || 'Google',
+        firstname: (payload.given_name || payload.name || 'Utilisateur').slice(0, 50),
+        lastname: (payload.family_name || payload.given_name || 'Google').slice(0, 50),
         pseudo: await uniquePseudo(payload),
-        email: payload.email,
+        email: payload.email.toLowerCase(),
         // Google already verified the address, so skip our own email check.
         emailVerified: true,
         provider: 'google',
         providerId: payload.sub,
         image: payload.picture || ''
       })
+    } else if (user.provider !== 'google' && !user.emailVerified) {
+      // Nobody proved they own this address when the account was created, so
+      // its password may belong to someone else. Google has now proved who the
+      // owner is: remove the old password and close every open session.
+      user = await User.findByIdAndUpdate(
+        user._id,
+        {
+          $set: {
+            provider: 'google',
+            providerId: payload.sub,
+            emailVerified: true
+          },
+          $unset: {
+            password: 1,
+            emailVerificationToken: 1,
+            emailVerificationExpires: 1,
+            passwordResetToken: 1,
+            passwordResetExpires: 1
+          },
+          $inc: { tokenVersion: 1 }
+        },
+        { returnDocument: 'after' }
+      )
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid Google credential' })
+      }
     }
 
     issueSession(res, user)
@@ -238,7 +265,7 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
   const { email } = req.body
 
   if (typeof email === 'string') {
-    const user = await User.findOne({ email })
+    const user = await findUserByEmail(email)
     if (user) {
       const { raw, hash: tokenHash } = generateToken()
       user.passwordResetToken = tokenHash
@@ -322,7 +349,7 @@ router.post('/resend-verification', async (req: Request, res: Response) => {
   const { email } = req.body
 
   if (typeof email === 'string') {
-    const user = await User.findOne({ email })
+    const user = await findUserByEmail(email)
     if (user && !user.emailVerified) {
       const { raw, hash: tokenHash } = generateToken()
       user.emailVerificationToken = tokenHash

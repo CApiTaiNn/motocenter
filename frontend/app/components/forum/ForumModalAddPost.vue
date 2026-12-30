@@ -105,10 +105,13 @@ const onSubmit = async () => {
         displayModal.value = false
         emit('added-post')
       }
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Erreur',
-        description: `Votre post n'a pas pu être ${props.isNewPost ? 'ajouté' : 'modifié'}`,
+        description: apiErrorMessage(
+          error,
+          `Votre post n'a pas pu être ${props.isNewPost ? 'ajouté' : 'modifié'}`
+        ),
         color: 'error'
       })
     }

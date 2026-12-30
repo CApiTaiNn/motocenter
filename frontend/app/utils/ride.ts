@@ -25,6 +25,19 @@ export const getMapPinSvg = (color: string) => {
 }
 
 /**
+ * Point de départ d'une balade ([lng, lat]), ou null si le tracé est vide ou
+ * abîmé. À tester avant de placer la balade sur la carte.
+ */
+export const getRideStart = (ride: IRide): number[] | null => {
+  const start = ride.geom?.features?.[0]?.geometry?.coordinates?.[0]
+  return Array.isArray(start) &&
+    Number.isFinite(start[0]) &&
+    Number.isFinite(start[1])
+    ? start
+    : null
+}
+
+/**
  * Popup d'une balade : titre, distance et durée, à côté du point de départ avec
  * une flèche qui le vise. Elle se place à l'opposé du tracé pour ne pas le
  * recouvrir.

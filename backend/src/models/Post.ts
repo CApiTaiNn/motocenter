@@ -7,10 +7,12 @@ import { stripInternalFields } from '../utils/serialize'
 const postSchema = new Schema({
   title: {
     type: String,
+    maxlength: 150,
     required: true
   },
   content: {
     type: String,
+    maxlength: 10000,
     required: true
   },
   category: {
@@ -34,7 +36,8 @@ const postSchema = new Schema({
     default: 0
   },
   image: {
-    type: String
+    type: String,
+    maxlength: 2048
   },
   createdAt: {
     type: Date,

@@ -20,6 +20,7 @@ async function onSoundChange(file: File | null | undefined) {
 const props = defineProps({
   mode: { type: String, default: 'create' },
   moto: { type: Object as () => { _id: string } | null, default: null },
+  initialBrand: { type: String, default: '' },
   onClosePanel: { type: Function, required: true },
   onRefresh: { type: Function, required: true }
 })
@@ -96,10 +97,8 @@ const schema = v.object({
     v.number('Le poids est requis'),
     v.minValue(1, 'Valeur invalide')
   ),
-  consumption: v.pipe(
-    v.number('La consommation est requise'),
-    v.minValue(0.1, 'Valeur invalide')
-  ),
+  // Optional like in the API: makers often don't publish it.
+  consumption: v.optional(v.pipe(v.number(), v.minValue(0.1, 'Valeur invalide'))),
   soundLink: v.optional(v.string()),
   imageUrl: v.optional(v.string()),
   isAvailableA2: v.boolean(),
@@ -117,7 +116,7 @@ const schema = v.object({
 type Schema = v.InferOutput<typeof schema>
 
 const state = reactive<Schema>({
-  brand: '',
+  brand: props.initialBrand,
   name: '',
   year: 2026,
   category: undefined as unknown as MotorcycleCategory,
@@ -125,7 +124,7 @@ const state = reactive<Schema>({
   horsePower: undefined as unknown as number,
   torque: undefined as unknown as number,
   weight: undefined as unknown as number,
-  consumption: undefined as unknown as number,
+  consumption: undefined,
   soundLink: '',
   imageUrl: '',
   isAvailableA2: false,
@@ -226,6 +225,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 async function removeMotorcycle() {
   if (!props.moto?._id) return
+  if (!window.confirm('Supprimer définitivement cette moto ?')) return
 
   try {
     await $fetch(`${apiBase}motorcycles/${props.moto._id}`, {
@@ -250,14 +250,6 @@ async function removeMotorcycle() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between">
-    <h3>{{ mode === 'edit' ? 'Modifier la moto' : "Ajout d'une moto" }}</h3>
-    <UIcon
-      name="i-lucide-x"
-      class="size-6 cursor-pointer"
-      @click="props.onClosePanel"
-    />
-  </div>
   <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
     <UFormField label="Marque" name="brand" required>
       <UInputMenu v-model="state.brand" :items="brandItems" />
@@ -295,7 +287,7 @@ async function removeMotorcycle() {
       <UInputNumber v-model="state.weight" />
     </UFormField>
 
-    <UFormField label="Consommation (L/100Km)" name="consumption" required>
+    <UFormField label="Consommation (L/100Km)" name="consumption">
       <UInputNumber v-model="state.consumption" />
     </UFormField>
 
@@ -307,7 +299,7 @@ async function removeMotorcycle() {
       <UFileUpload
         icon="i-lucide-music"
         label="Glisser le son ici"
-        description="MP3, MP4, WAV"
+        description="MP3, WAV, OGG"
         accept="audio/mpeg,audio/wav,audio/ogg"
         @update:model-value="onSoundChange"
       />
@@ -355,10 +347,12 @@ async function removeMotorcycle() {
 
     <div class="flex items-center justify-between">
       <UButton type="submit" color="primary"> Enregistrer </UButton>
-      <UIcon
+      <UButton
         v-if="mode === 'edit'"
-        name="i-lucide-trash-2"
-        class="size-6 cursor-pointer"
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="ghost"
+        aria-label="Supprimer la moto"
         @click="removeMotorcycle()"
       />
     </div>

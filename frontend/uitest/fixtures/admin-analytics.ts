@@ -136,7 +136,7 @@ export async function openAnalytics(page: Page) {
     }, target)
 
     const landed = await page
-      .getByRole('heading', { name: 'Evolution des utilisateurs' })
+      .getByRole('heading', { name: /Évolution des utilisateurs/ })
       .isVisible()
       .catch(() => false)
     if (landed) return

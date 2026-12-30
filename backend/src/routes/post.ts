@@ -13,12 +13,13 @@ import {
   getAuthUser,
   assertOwnerOrAdmin
 } from '../utils/auth'
-import { makeRateLimiter } from '../utils/rateLimit'
+import { makeRateLimiter, makeUserRateLimiter } from '../utils/rateLimit'
 import { fetchList } from '../utils/list'
 import { summarizeReactionsMany } from '../utils/reactions'
 import { requireString, requireOneOf } from '../utils/validate'
 import { argon2PasswordHasher } from '../utils/hash'
 import { isValidObjectId, type Types } from 'mongoose'
+import { assertCleanContent } from '../utils/contentPolicy'
 
 const router = Router()
 
@@ -329,7 +330,7 @@ router.post('/add-favorite', authenticateToken, async (req: Request, res) => {
  *       404:
  *         description: Moto non trouvée
  */
-router.post('/', authenticateToken, async (req: Request, res) => {
+router.post('/', authenticateToken, makeUserRateLimiter(20), async (req: Request, res) => {
   const body = req.body
   const { id: authUserId } = getAuthUser(req)
 
@@ -377,6 +378,7 @@ router.post('/', authenticateToken, async (req: Request, res) => {
   const title = requireString(body.title, 'title')
   const content = requireString(body.content, 'content')
   const category = requireOneOf(body.category, POST_CATEGORIES, 'category')
+  assertCleanContent({ title, content }, 'post')
   const brand = await Brand.findOne({ name: body.brand })
   const author = await User.findById(authUserId)
   if (!brand || !author) {
@@ -436,6 +438,7 @@ router.put('/', authenticateToken, async (req: Request, res) => {
   const title = requireString(body.title, 'title')
   const content = requireString(body.content, 'content')
   const category = requireOneOf(body.category, POST_CATEGORIES, 'category')
+  assertCleanContent({ title, content }, 'post')
   const brand = await Brand.findOne({ name: body.brand })
   if (!brand) {
     return res.status(400).json({ error: 'Unknown brand' })

@@ -6,6 +6,7 @@ import seedMessage from './messages'
 import seedMotorcycles from './motorcycle'
 import seedPost from './post'
 import seedRide from './ride'
+import seedCatalogue from './catalogue'
 
 const connectToMongo = async () => {
   return await mongoose.connect(process.env.MONGO_URI as string)
@@ -21,6 +22,7 @@ const seed = async () => {
     await seedBrand()
     await seedRide()
     await seedMotorcycles()
+    await seedCatalogue()
     await seedPost()
     await seedMessage()
 

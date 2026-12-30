@@ -143,6 +143,9 @@ export async function installMocks(page: Page, opts: MockOptions = {}) {
       }
       return json(route, { motorcycles: list })
     }
+    if (path.endsWith('/brands') && method === 'POST') {
+      return json(route, { _id: 'b-new' }, 201)
+    }
     if (path.endsWith('/motorcycles') && method === 'POST') {
       return json(route, { _id: 'm-created' }, 201)
     }

@@ -12,7 +12,15 @@ import { validatePassword } from '../utils/passwordPolicy'
 import { generateToken } from '../utils/tokens'
 import { issueSession } from '../utils/session'
 import { type Request, Response, Router } from 'express'
-import type { Types } from 'mongoose'
+import { isValidObjectId, type Types } from 'mongoose'
+import { assertCleanContent } from '../utils/contentPolicy'
+import {
+  checkPseudo,
+  findUserByEmail,
+  isPseudoTaken,
+  isValidEmail,
+  normalizeEmail
+} from '../utils/identity'
 
 const { hash, verify } = argon2PasswordHasher
 
@@ -40,6 +48,59 @@ async function getDeletedPlaceholderId(): Promise<Types.ObjectId> {
     idMoto: ''
   })
   return created._id
+}
+
+// Delete an account and hand its content to the placeholder user, so threads
+// others replied to stay readable. Used by self-deletion and by admins.
+async function deleteUserAccount(id: string): Promise<void> {
+  const placeholderId = await getDeletedPlaceholderId()
+
+  // Reassign authored content to the placeholder so it never dangles.
+  await Post.updateMany({ user: id } as never, { user: placeholderId } as never)
+  await Message.updateMany(
+    { user: id } as never,
+    { user: placeholderId } as never
+  )
+  await Ride.updateMany({ user_id: id }, { user_id: placeholderId.toString() })
+
+  // Pull the user from every reaction/participation array, recomputing the
+  // denormalised counters from the (string) arrays in the same update.
+  await Ride.updateMany(
+    { liked_id: id },
+    [
+      { $set: { liked_id: { $setDifference: ['$liked_id', [id]] } } },
+      { $set: { like: { $size: '$liked_id' } } }
+    ],
+    { updatePipeline: true }
+  )
+  await Ride.updateMany(
+    { participating_user: id },
+    { $pull: { participating_user: id } }
+  )
+  await Message.updateMany(
+    { $or: [{ usersLikeId: id }, { usersDislikeId: id }] },
+    [
+      {
+        $set: {
+          usersLikeId: { $setDifference: ['$usersLikeId', [id]] },
+          usersDislikeId: { $setDifference: ['$usersDislikeId', [id]] }
+        }
+      },
+      {
+        $set: {
+          like: { $size: '$usersLikeId' },
+          dislike: { $size: '$usersDislikeId' }
+        }
+      }
+    ],
+    { updatePipeline: true }
+  )
+  await Post.updateMany(
+    { userFavoritePost: id },
+    { $pull: { userFavoritePost: id } }
+  )
+
+  await User.findByIdAndDelete(id)
 }
 
 /**
@@ -147,18 +208,18 @@ router.get(
 // Throttle account creation to slow mass-registration / enumeration probing.
 router.post('/account', makeRateLimiter(20), async (req: Request, res: Response) => {
   const {
-    email,
+    email: rawEmail,
     password,
     firstname,
     lastname,
-    pseudo,
+    pseudo: rawPseudo,
     userType,
     ridingStartYear,
     image
-  } = req.body
+  } = req.body ?? {}
 
   // Strings only: objects here would reach Mongo queries as operators.
-  if (typeof email !== 'string' || typeof password !== 'string') {
+  if (typeof rawEmail !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ error: 'Email and password are required' })
   }
 
@@ -167,15 +228,31 @@ router.post('/account', makeRateLimiter(20), async (req: Request, res: Response)
   if (
     typeof firstname !== 'string' ||
     typeof lastname !== 'string' ||
-    typeof pseudo !== 'string' ||
+    typeof rawPseudo !== 'string' ||
     !firstname ||
     !lastname ||
-    !pseudo
+    !rawPseudo
   ) {
     return res
       .status(400)
       .json({ error: 'Firstname, lastname and pseudo are required' })
   }
+
+  const email = normalizeEmail(rawEmail)
+  if (!isValidEmail(email)) {
+    return res
+      .status(400)
+      .json({ error: 'Invalid email', code: 'INVALID_EMAIL' })
+  }
+
+  const pseudoCheck = checkPseudo(rawPseudo)
+  if (!pseudoCheck.valid) {
+    return res
+      .status(400)
+      .json({ error: 'Invalid pseudo', code: 'INVALID_PSEUDO' })
+  }
+  const { pseudo } = pseudoCheck
+  assertCleanContent({ pseudo }, 'pseudo')
 
   const passwordCheck = validatePassword(password, { email, pseudo })
   if (!passwordCheck.valid) {
@@ -185,7 +262,7 @@ router.post('/account', makeRateLimiter(20), async (req: Request, res: Response)
       .json({ error: passwordCheck.message, code: 'WEAK_PASSWORD' })
   }
 
-  if (await User.findOne({ email })) {
+  if (await findUserByEmail(email)) {
     return res
       .status(409)
       .json({ error: 'User already exists', code: 'EMAIL_TAKEN' })
@@ -193,7 +270,7 @@ router.post('/account', makeRateLimiter(20), async (req: Request, res: Response)
 
   // pseudo is the public display identity; enforce uniqueness at signup
   // (the schema's unique index is the backstop against races).
-  if (await User.findOne({ pseudo })) {
+  if (await isPseudoTaken(pseudo)) {
     return res
       .status(409)
       .json({ error: 'Pseudo already taken', code: 'PSEUDO_TAKEN' })
@@ -319,12 +396,22 @@ router.put(
     if (updateData.pseudo !== undefined && typeof updateData.pseudo !== 'string') {
       return res.status(400).json({ error: 'Pseudo must be a string' })
     }
-    if (updateData.pseudo) {
-      const existingUser = await User.findOne({
-        pseudo: updateData.pseudo,
-        _id: { $ne: id }
-      })
-      if (existingUser) {
+    // The profile form always sends the pseudo. Only check it when it really
+    // changes, so an account with an older pseudo can still edit its profile.
+    const previous =
+      updateData.pseudo === undefined
+        ? null
+        : await User.findById(id).select('pseudo')
+    if (previous && previous.pseudo !== updateData.pseudo) {
+      const pseudoCheck = checkPseudo(updateData.pseudo)
+      if (!pseudoCheck.valid) {
+        return res
+          .status(400)
+          .json({ error: 'Invalid pseudo', code: 'INVALID_PSEUDO' })
+      }
+      updateData.pseudo = pseudoCheck.pseudo
+      assertCleanContent({ pseudo: updateData.pseudo }, 'pseudo')
+      if (await isPseudoTaken(updateData.pseudo, id)) {
         return res
           .status(409)
           .json({ error: 'Pseudo already taken', code: 'PSEUDO_TAKEN' })
@@ -441,54 +528,7 @@ router.delete(
       return res.status(404).json({ error: 'User not found' })
     }
 
-    const placeholderId = await getDeletedPlaceholderId()
-
-    // Reassign authored content to the placeholder so it never dangles.
-    await Post.updateMany({ user: id } as never, { user: placeholderId } as never)
-    await Message.updateMany(
-      { user: id } as never,
-      { user: placeholderId } as never
-    )
-    await Ride.updateMany({ user_id: id }, { user_id: placeholderId.toString() })
-
-    // Pull the user from every reaction/participation array, recomputing the
-    // denormalised counters from the (string) arrays in the same update.
-    await Ride.updateMany(
-      { liked_id: id },
-      [
-        { $set: { liked_id: { $setDifference: ['$liked_id', [id]] } } },
-        { $set: { like: { $size: '$liked_id' } } }
-      ],
-      { updatePipeline: true }
-    )
-    await Ride.updateMany(
-      { participating_user: id },
-      { $pull: { participating_user: id } }
-    )
-    await Message.updateMany(
-      { $or: [{ usersLikeId: id }, { usersDislikeId: id }] },
-      [
-        {
-          $set: {
-            usersLikeId: { $setDifference: ['$usersLikeId', [id]] },
-            usersDislikeId: { $setDifference: ['$usersDislikeId', [id]] }
-          }
-        },
-        {
-          $set: {
-            like: { $size: '$usersLikeId' },
-            dislike: { $size: '$usersDislikeId' }
-          }
-        }
-      ],
-      { updatePipeline: true }
-    )
-    await Post.updateMany(
-      { userFavoritePost: id },
-      { $pull: { userFavoritePost: id } }
-    )
-
-    await User.findByIdAndDelete(id)
+    await deleteUserAccount(id)
     res.status(200).json({ message: 'User deleted successfully' })
   }
 )
@@ -699,5 +739,56 @@ router.get('/:id', async (req: Request, res: Response) => {
 
   res.status(200).json({ users })
 })
+
+/**
+ * @openapi
+ * /users/{id}:
+ *   delete:
+ *     summary: Supprimer le compte d'un utilisateur (admin)
+ *     description: Son contenu passe au compte « compte-supprimé ». Un admin ne peut supprimer ni un autre admin, ni un compte système, ni son propre compte (utiliser /users/account).
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       204:
+ *         description: Compte supprimé
+ *       400:
+ *         description: Identifiant invalide
+ *       403:
+ *         description: Compte protégé, ou accès réservé aux administrateurs
+ *       404:
+ *         description: Utilisateur non trouvé
+ */
+router.delete(
+  '/:id',
+  authenticateToken,
+  requireAdmin,
+  async (req: Request<{ id: string }>, res: Response) => {
+    const { id } = req.params
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ error: 'Invalid identifier' })
+    }
+    const user = await User.findById(id).select('email isAdmin')
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+    // Admins and system accounts can't be removed from the back office.
+    if (
+      id === getAuthUser(req).id ||
+      user.isAdmin ||
+      user.email.endsWith('@perforum.invalid')
+    ) {
+      return res.status(403).json({ error: 'Protected account', code: 'PROTECTED_ACCOUNT' })
+    }
+
+    await deleteUserAccount(id)
+    res.status(204).end()
+  }
+)
 
 export default router

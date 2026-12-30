@@ -12,6 +12,8 @@ import { fetchList } from '../utils/list'
 import { summarizeReactions, summarizeReactionsMany } from '../utils/reactions'
 import { requireString, requireOneOf } from '../utils/validate'
 import { isValidObjectId } from 'mongoose'
+import { assertCleanContent } from '../utils/contentPolicy'
+import { makeUserRateLimiter } from '../utils/rateLimit'
 
 const router = Router()
 
@@ -108,12 +110,13 @@ router.get('/:id/responses', optionalAuth, async (req, res) => {
  *       400:
  *         description: Données invalides
  */
-router.post('/', authenticateToken, async (req: Request, res: Response) => {
+router.post('/', authenticateToken, makeUserRateLimiter(60), async (req: Request, res: Response) => {
   const { id: userId } = getAuthUser(req)
   const { content, reference, referenceModel } = req.body
 
   // Validate up front so a bad payload is a 400, not a Mongoose 500.
   requireString(content, 'content')
+  assertCleanContent({ content }, 'review')
   if (reference !== undefined || referenceModel !== undefined) {
     if (!isValidObjectId(reference)) {
       return res.status(400).json({ error: 'Invalid reference' })

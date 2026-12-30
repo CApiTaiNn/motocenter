@@ -5,10 +5,12 @@ import { stripInternalFields } from '../utils/serialize'
 const rideSchema = new Schema({
   title: {
     type: String,
+    maxlength: 120,
     required: true
   },
   description: {
-    type: String
+    type: String,
+    maxlength: 2000
   },
   color: {
     type: String,
@@ -56,14 +58,17 @@ const rideSchema = new Schema({
   },
   start_town: {
     type: String,
+    maxlength: 120,
     required: true
   },
   end_town: {
     type: String,
+    maxlength: 120,
     required: true
   },
   ride_type: {
     type: String,
+    maxlength: 120,
     required: true
   },
   like: {
@@ -76,6 +81,7 @@ const rideSchema = new Schema({
   },
   image_link: {
     type: String,
+    maxlength: 2048,
     required: true
   },
   user_id: {
@@ -90,6 +96,7 @@ const rideSchema = new Schema({
   // absent, and rejects '' for strings — events must carry a date and hour.
   date_event: {
     type: String,
+    maxlength: 40,
     required: [
       function (this: { is_event?: boolean }) {
         return this.is_event === true
@@ -99,6 +106,7 @@ const rideSchema = new Schema({
   },
   hour_event: {
     type: String,
+    maxlength: 40,
     required: [
       function (this: { is_event?: boolean }) {
         return this.is_event === true

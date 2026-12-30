@@ -8,9 +8,10 @@ import { logger } from './logger'
 export function classifyError(err: unknown): {
   status: number
   message: string
+  code?: string
 } {
   if (err instanceof HttpError) {
-    return { status: err.status, message: err.message }
+    return { status: err.status, message: err.message, code: err.code }
   }
   const name = (err as { name?: string })?.name
   if (name === 'CastError') {
@@ -36,9 +37,9 @@ export function errorHandler(
   // If the response already started, delegate to Express's default handler.
   if (res.headersSent) return next(err)
 
-  const { status, message } = classifyError(err)
+  const { status, message, code } = classifyError(err)
   if (status >= 500) {
     logger.error({ err }, 'Unhandled error')
   }
-  res.status(status).json({ error: message })
+  res.status(status).json(code ? { error: message, code } : { error: message })
 }

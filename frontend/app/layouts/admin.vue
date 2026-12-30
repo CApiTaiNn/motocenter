@@ -11,8 +11,13 @@ function getItems() {
     },
     {
       label: 'Motos',
-      icon: 'i-lucide-square-dot',
+      icon: 'i-lucide-bike',
       to: '/admin/listMoto'
+    },
+    {
+      label: 'Utilisateurs',
+      icon: 'i-lucide-users',
+      to: '/admin/users'
     },
     {
       label: 'Statistiques',

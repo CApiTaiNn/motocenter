@@ -29,16 +29,46 @@ test.describe('admin/listMoto', () => {
     await expect(page.getByRole('cell', { name: 'Panigale V4' })).toHaveCount(0)
   })
 
-  test('"Ajouter une moto" opens the create panel', async ({ page }) => {
+  test('"Ajouter" opens the create panel on the Moto tab', async ({ page }) => {
     await gotoAdminList(page)
 
-    await expect(page.getByRole('heading', { name: 'Nouvelle moto' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Ajouter', exact: true })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Ajouter une moto' }).click()
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
 
-    await expect(page.getByRole('heading', { name: 'Nouvelle moto' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: "Ajout d'une moto" })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ajouter', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Moto' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeVisible()
+  })
+
+  test('the Marque tab adds a brand and goes back to the moto form', async ({ page }) => {
+    await gotoAdminList(page)
+    const post = page.waitForRequest(
+      (req) => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/brands')
+    )
+
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
+    await page.getByRole('tab', { name: 'Marque' }).click()
+    await expect(page.getByRole('heading', { name: /Marques existantes/ })).toBeVisible()
+
+    await page.getByLabel('Nom').fill('Triumph')
+    await page.getByPlaceholder("ou coller l'URL du logo").fill('https://example.com/triumph.png')
+    await page.getByRole('button', { name: 'Ajouter la marque' }).click()
+
+    expect((await post).postDataJSON()).toEqual({ name: 'Triumph', icon: 'https://example.com/triumph.png' })
+    await expect(page.getByText('La marque Triumph a été ajoutée.', { exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Moto' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('the status filter keeps only the draft motos', async ({ page }) => {
+    await gotoAdminList(page)
+
+    await page.getByRole('combobox').first().click()
+    await page.getByRole('option', { name: 'Brouillons' }).click()
+
+    // 4 of the 12 fixtures are not public.
+    await expect(page.locator('tbody tr')).toHaveCount(motorcyclesList.filter((m) => !m.is_public).length)
+    await expect(page.getByRole('cell', { name: 'MT-07', exact: true })).toHaveCount(0)
   })
 
   test('clicking a "Marque" header sorts the table ascending', async ({ page }) => {
@@ -60,17 +90,15 @@ test.describe('admin/listMoto', () => {
     await expect(page.getByLabel('Modèle')).toHaveValue('MT-07')
   })
 
-  test('closing the panel via the X icon hides it', async ({ page }) => {
+  test('closing the panel via the X button hides it', async ({ page }) => {
     await gotoAdminList(page)
 
-    await page.getByRole('button', { name: 'Ajouter une moto' }).click()
-    await expect(page.getByRole('heading', { name: 'Nouvelle moto' })).toBeVisible()
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Ajouter', exact: true })).toBeVisible()
 
-    // Close (X) icon in the CardMoto header. In create mode it is the only
-    // .size-6.cursor-pointer element (the trash icon is edit-only).
-    await page.locator('.size-6.cursor-pointer').first().click()
+    await page.getByRole('button', { name: 'Fermer le panneau' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Nouvelle moto' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Ajouter', exact: true })).toHaveCount(0)
   })
 
   test('page-size select changes how many rows are shown', async ({ page }) => {
@@ -80,7 +108,8 @@ test.describe('admin/listMoto', () => {
 
     // The page-size control is a USelect (role=combobox) whose trigger shows the
     // current value (10). Open it and pick 20.
-    await page.getByRole('combobox').click()
+    // The status filter is the first combobox; the page-size select is the last.
+    await page.getByRole('combobox').last().click()
     await page.getByRole('option', { name: '20', exact: true }).click()
 
     // 20 >= the 12 fixtures -> all rows now fit on a single page.
@@ -124,10 +153,10 @@ test.describe('admin/listMoto', () => {
       (req) => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/motorcycles')
     )
 
-    await page.getByRole('button', { name: 'Ajouter une moto' }).click()
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
 
     // Fill every required field so valibot lets the form submit.
-    await page.getByLabel('Marque').fill('Yamaha')
+    await page.getByRole('combobox', { name: 'Marque' }).fill('Yamaha')
     await page.getByRole('option', { name: 'Yamaha', exact: true }).click()
     await page.getByLabel('Modèle').fill('MT-09')
     await page.getByLabel('Catégorie').fill('roadster')
@@ -136,13 +165,12 @@ test.describe('admin/listMoto', () => {
     await page.getByLabel('Chevaux').fill('119')
     await page.getByLabel('Couple (N.m)').fill('93')
     await page.getByLabel('Poids (Kg)').fill('189')
-    await page.getByLabel('Consommation (L/100Km)').fill('5')
 
     await page.getByRole('button', { name: 'Enregistrer' }).click()
 
     await post
     await expect(page.getByText('Moto enregistrée', { exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nouvelle moto' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Ajouter', exact: true })).toHaveCount(0)
   })
 
   test('submitting the create form empty shows validation errors (no POST)', async ({ page }) => {
@@ -155,7 +183,7 @@ test.describe('admin/listMoto', () => {
       }
     })
 
-    await page.getByRole('button', { name: 'Ajouter une moto' }).click()
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
     await page.getByRole('button', { name: 'Enregistrer' }).click()
 
     await expect(page.getByText('La marque est requise')).toBeVisible()
@@ -173,9 +201,9 @@ test.describe('admin/listMoto', () => {
     await page.getByRole('cell', { name: 'MT-07', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Modifier · MT-07' })).toBeVisible()
 
-    // Trash icon (edit mode only) triggers removeMotorcycle(). In edit mode the
-    // header X and the bottom trash both match; the trash is the last one.
-    await page.locator('.size-6.cursor-pointer').last().click()
+    // Deleting asks for a browser confirmation first.
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: 'Supprimer la moto' }).click()
 
     await del
     await expect(page.getByText('La moto a bien été supprimée', { exact: true })).toBeVisible()

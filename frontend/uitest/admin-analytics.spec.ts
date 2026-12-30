@@ -21,7 +21,7 @@ test.describe('admin analytics', () => {
     // navigation helper rejects instead of landing there.
     await expect(openAnalytics(page)).rejects.toThrow()
     await expect(
-      page.getByRole('heading', { name: 'Evolution des utilisateurs' })
+      page.getByRole('heading', { name: /Évolution des utilisateurs/ })
     ).toHaveCount(0)
   })
 
@@ -31,7 +31,7 @@ test.describe('admin analytics', () => {
 
     await expect(page).toHaveURL(/\/admin\/analytics$/)
     await expect(
-      page.getByRole('heading', { name: 'Evolution des utilisateurs' })
+      page.getByRole('heading', { name: /Évolution des utilisateurs/ })
     ).toBeVisible()
   })
 
@@ -91,7 +91,7 @@ test.describe('admin analytics', () => {
     await openAnalytics(page)
 
     await expect(
-      page.getByRole('heading', { name: 'Evolution des utilisateurs' })
+      page.getByRole('heading', { name: /Évolution des utilisateurs/ })
     ).toBeVisible()
 
     // Chart internals are SVG/canvas from nuxt-charts; assert the chart card
@@ -99,7 +99,7 @@ test.describe('admin analytics', () => {
     // card's header text so sidebar icons don't satisfy the assertion.
     const chartCard = page
       .locator('div')
-      .filter({ hasText: 'Evolution des utilisateurs' })
+      .filter({ hasText: 'Évolution des utilisateurs' })
       .filter({ has: page.locator('svg, canvas') })
       .last()
     await expect(chartCard.locator('svg, canvas').first()).toBeVisible()

@@ -118,8 +118,15 @@ const applyApiError = (err: any) => {
       submitError.value =
         'Le mot de passe ne respecte pas les règles de sécurité'
       break
+    case 'BANNED_WORD':
+      submitError.value = 'Ce pseudo contient un mot interdit'
+      break
     case 'PSEUDO_TAKEN':
       submitError.value = 'Ce pseudo est déjà utilisé'
+      break
+    case 'INVALID_PSEUDO':
+      submitError.value =
+        'Pseudo refusé : 2 à 30 lettres, chiffres, tirets, points ou « _ », sans espace'
       break
     default:
       submitError.value = 'La sauvegarde a échoué. Réessayez.'

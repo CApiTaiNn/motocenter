@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { h, resolveComponent } from 'vue'
-import CardMoto from '../../components/admin/CardMoto.vue'
+import CardMoto from '~/components/admin/CardMoto.vue'
+import BrandForm from '~/components/admin/BrandForm.vue'
 import type { IMotorcycle } from '~/types/motorcycles'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -42,104 +43,39 @@ const panelOpen = ref<boolean>(false)
 const refreshing = ref<boolean>(false)
 const UButton = resolveComponent('UButton')
 
+function sortableHeader(label: string): ColumnDef<MotoRow>['header'] {
+  return ({ column }) =>
+    h(UButton, {
+      color: 'neutral',
+      variant: 'ghost',
+      label,
+      icon:
+        column.getIsSorted() === 'asc'
+          ? 'i-lucide-arrow-up-narrow-wide'
+          : column.getIsSorted() === 'desc'
+            ? 'i-lucide-arrow-down-wide-narrow'
+            : 'i-lucide-arrow-up-down',
+      class: '-mx-2.5',
+      onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
+    })
+}
+
+const statusBadge = (value: boolean | undefined, yes: string, no: string) =>
+  h(UBadge, { variant: 'subtle', color: value ? 'success' : 'neutral' }, () => (value ? yes : no))
+
 const columns: ColumnDef<MotoRow>[] = [
-  {
-    accessorKey: 'brand',
-    header: ({ column }) =>
-      h(UButton, {
-        color: 'neutral',
-        variant: 'ghost',
-        label: 'Marque',
-        icon:
-          column.getIsSorted() === 'asc'
-            ? 'i-lucide-arrow-up-narrow-wide'
-            : column.getIsSorted() === 'desc'
-              ? 'i-lucide-arrow-down-wide-narrow'
-              : 'i-lucide-arrow-up-down',
-        class: '-mx-2.5',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
-      })
-  },
-  {
-    accessorKey: 'name',
-    header: ({ column }) =>
-      h(UButton, {
-        color: 'neutral',
-        variant: 'ghost',
-        label: 'Modèle',
-        icon:
-          column.getIsSorted() === 'asc'
-            ? 'i-lucide-arrow-up-narrow-wide'
-            : column.getIsSorted() === 'desc'
-              ? 'i-lucide-arrow-down-wide-narrow'
-              : 'i-lucide-arrow-up-down',
-        class: '-mx-2.5',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
-      })
-  },
-  {
-    accessorKey: 'year',
-    header: ({ column }) =>
-      h(UButton, {
-        color: 'neutral',
-        variant: 'ghost',
-        label: 'Année',
-        icon:
-          column.getIsSorted() === 'asc'
-            ? 'i-lucide-arrow-up-narrow-wide'
-            : column.getIsSorted() === 'desc'
-              ? 'i-lucide-arrow-down-wide-narrow'
-              : 'i-lucide-arrow-up-down',
-        class: '-mx-2.5',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
-      })
-  },
+  { accessorKey: 'brand', header: sortableHeader('Marque') },
+  { accessorKey: 'name', header: sortableHeader('Modèle') },
+  { accessorKey: 'year', header: sortableHeader('Année') },
   {
     accessorKey: 'withAllField',
-    header: ({ column }) =>
-      h(UButton, {
-        color: 'neutral',
-        variant: 'ghost',
-        label: 'Statut',
-        icon:
-          column.getIsSorted() === 'asc'
-            ? 'i-lucide-arrow-up-narrow-wide'
-            : column.getIsSorted() === 'desc'
-              ? 'i-lucide-arrow-down-wide-narrow'
-              : 'i-lucide-arrow-up-down',
-        class: '-mx-2.5',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
-      }),
-    cell: ({ row }) => {
-      const value = row.getValue('withAllField') as boolean
-      return h(
-        UBadge,
-        {
-          variant: 'subtle',
-          color: value ? 'success' : 'error',
-          class: 'capitalize'
-        },
-        () => (value ? 'Complète' : 'Incomplète')
-      )
-    }
+    header: sortableHeader('Fiche'),
+    cell: ({ row }) => statusBadge(row.original.withAllField, 'Complète', 'Incomplète')
   },
   {
     accessorKey: 'is_public',
-    header: ({ column }) =>
-      h(UButton, {
-        color: 'neutral',
-        variant: 'ghost',
-        label: 'Publiée',
-        icon:
-          column.getIsSorted() === 'asc'
-            ? 'i-lucide-arrow-up-narrow-wide'
-            : column.getIsSorted() === 'desc'
-              ? 'i-lucide-arrow-down-wide-narrow'
-              : 'i-lucide-arrow-up-down',
-        class: '-mx-2.5',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
-      }),
-    cell: ({ row }) => h(() => (row.getValue('is_public') ? 'Oui' : 'Non'))
+    header: sortableHeader('Publiée'),
+    cell: ({ row }) => statusBadge(row.original.is_public, 'Publiée', 'Brouillon')
   }
 ]
 
@@ -176,12 +112,29 @@ async function fetchData() {
 }
 
 function openPanel() {
+  selectedMoto.value = null
   panelOpen.value = true
 }
 
 function closePanel() {
   panelOpen.value = false
   selectedMoto.value = null
+  activeTab.value = 'moto'
+}
+
+const activeTab = ref<'moto' | 'brand'>('moto')
+const tabs = [
+  { label: 'Moto', value: 'moto', icon: 'i-lucide-bike', slot: 'moto' as const },
+  { label: 'Marque', value: 'brand', icon: 'i-lucide-tag', slot: 'brand' as const }
+]
+// Remounts the moto form so it reloads the brand list after a new brand.
+const brandsVersion = ref(0)
+const newBrand = ref('')
+
+function onBrandCreated(name: string) {
+  newBrand.value = name
+  brandsVersion.value++
+  activeTab.value = 'moto'
 }
 
 async function refreshAll() {
@@ -193,22 +146,36 @@ async function refreshAll() {
 function onRowClick(_e: Event, row: TableRow<MotoRow>) {
   const moto = row.original
 
-  if (!moto) return console.error('moto introuvable')
+  if (!moto) return
   selectedMoto.value = moto
-  openPanel()
+  panelOpen.value = true
 }
 
+type StatusFilter = 'all' | 'draft' | 'public' | 'incomplete'
+const statusFilter = ref<StatusFilter>('all')
+const statusItems: { label: string; value: StatusFilter }[] = [
+  { label: 'Toutes', value: 'all' },
+  { label: 'Brouillons', value: 'draft' },
+  { label: 'Publiées', value: 'public' },
+  { label: 'Fiches incomplètes', value: 'incomplete' }
+]
+
 const listMotosearch = computed(() => {
-  if (search.value) {
-    return motos.value.filter(
-      (moto) =>
-        moto.name.toLowerCase().includes(search.value.toLowerCase()) ||
-        moto.brand.toLowerCase().includes(search.value.toLowerCase())
+  const query = search.value.toLowerCase()
+  return motos.value.filter((moto) => {
+    if (statusFilter.value === 'draft' && moto.is_public) return false
+    if (statusFilter.value === 'public' && !moto.is_public) return false
+    if (statusFilter.value === 'incomplete' && moto.withAllField) return false
+    return (
+      !query ||
+      moto.name.toLowerCase().includes(query) ||
+      moto.brand.toLowerCase().includes(query)
     )
-  } else {
-    return motos.value
-  }
+  })
 })
+
+// Back to page 1 when the list shrinks under the current page.
+watch([search, statusFilter], () => table.value?.tableApi?.setPageIndex(0))
 
 const pagination = ref({
   pageIndex: 0,
@@ -241,9 +208,18 @@ watch(
           placeholder="Rechercher une moto..."
           class="w-full sm:max-w-xs"
         />
-        <UButton size="md" color="primary" class="shrink-0" @click="openPanel"
-          >Ajouter une moto</UButton
-        >
+        <div class="flex gap-3">
+          <USelect v-model="statusFilter" :items="statusItems" class="w-48" />
+          <UButton
+            size="md"
+            color="primary"
+            icon="i-lucide-plus"
+            class="shrink-0"
+            @click="openPanel"
+          >
+            Ajouter
+          </UButton>
+        </div>
       </div>
 
       <h3 class="ml-4">Liste des motos</h3>
@@ -259,7 +235,7 @@ watch(
               getPaginationRowModel: getPaginationRowModel()
             }"
             :ui="{
-              tr: 'cursor-pointer hover:bg-gray-50'
+              tr: 'cursor-pointer hover:bg-(--ui-bg-elevated)'
             }"
             @select="onRowClick"
           >
@@ -291,26 +267,54 @@ watch(
         </div>
         <div
           v-if="panelOpen"
-          class="sticky top-[60px] m-8 h-[calc(150vh-200px)] overflow-y-auto rounded-xl border border-solid border-(--border-gray) p-4 max-lg:static! max-lg:w-full!"
+          class="sticky top-20 m-8 max-h-[calc(100vh-6rem)] w-[460px] shrink-0 overflow-y-auto rounded-xl border border-solid border-(--border-gray) p-4 max-lg:static! max-lg:m-4! max-lg:max-h-none! max-lg:w-auto!"
         >
           <header
-            class="mb-4 flex items-center gap-2 border-b border-solid border-gray-300 pb-3"
+            class="mb-4 flex items-center gap-2 border-b border-solid border-(--border-gray) pb-3"
           >
             <UIcon
               :name="selectedMoto ? 'i-lucide-pencil' : 'i-lucide-plus-circle'"
               class="size-5 text-primary"
             />
-            <h4>
-              {{ selectedMoto ? `Modifier · ${selectedMoto.name}` : 'Nouvelle moto' }}
+            <h4 class="flex-1">
+              {{ selectedMoto ? `Modifier · ${selectedMoto.name}` : 'Ajouter' }}
             </h4>
+            <UButton
+              icon="i-lucide-x"
+              color="neutral"
+              variant="ghost"
+              aria-label="Fermer le panneau"
+              @click="closePanel"
+            />
           </header>
           <CardMoto
-            :key="selectedMoto?._id ?? 'create'"
-            :mode="selectedMoto ? 'edit' : 'create'"
+            v-if="selectedMoto"
+            :key="selectedMoto._id"
+            mode="edit"
             :moto="selectedMoto"
             :on-close-panel="closePanel"
             :on-refresh="refreshAll"
           />
+          <UTabs
+            v-else
+            v-model="activeTab"
+            :items="tabs"
+            :unmount-on-hide="false"
+            class="w-full"
+          >
+            <template #moto>
+              <CardMoto
+                :key="`create-${brandsVersion}`"
+                mode="create"
+                :initial-brand="newBrand"
+                :on-close-panel="closePanel"
+                :on-refresh="refreshAll"
+              />
+            </template>
+            <template #brand>
+              <BrandForm @created="onBrandCreated" />
+            </template>
+          </UTabs>
         </div>
       </div>
     </main>

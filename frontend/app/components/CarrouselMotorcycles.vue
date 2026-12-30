@@ -95,13 +95,17 @@ function handleCompareClick(itemId: string, imgUrl: string) {
       <span class="mx-3.5 text-[13px] font-medium text-(--label-text)">{{ item.year }}</span>
 
       <img
-        :src="`${item.imageUrl}`"
+        v-if="item.imageUrl"
+        :src="item.imageUrl"
         width="240"
         height="128"
         :alt="item.name"
         class="my-2 h-32 w-full object-contain"
         loading="lazy"
       />
+      <div v-else class="my-2 flex h-32 w-full items-center justify-center">
+        <UIcon name="i-lucide-bike" class="size-14 text-(--label-text) opacity-40" aria-hidden="true" />
+      </div>
 
       <div class="specgrid mt-3">
         <div class="cell">

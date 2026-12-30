@@ -19,8 +19,18 @@ const appName = () => process.env.APP_NAME || 'Perforum'
 const sender = () =>
   process.env.MAIL_FROM || `${appName()} <onboarding@resend.dev>`
 
+// Names come from the signup form: without this, a first name could add a fake
+// link to an email sent from our domain.
+export const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
 const button = (href: string, label: string): string =>
-  `<a href="${href}" style="display:inline-block;padding:12px 20px;background:#e11d48;color:#fff;border-radius:9999px;text-decoration:none;font-weight:600;">${label}</a>`
+  `<a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 20px;background:#e11d48;color:#fff;border-radius:9999px;text-decoration:none;font-weight:600;">${label}</a>`
 
 /**
  * Send an email, or no-op when Resend isn't configured (local dev, tests, CI).
@@ -70,7 +80,7 @@ export const sendWelcomeEmail = async ({
     subject: `Bienvenue sur ${appName()} 🏍️`,
     html: `
       <div style="font-family: sans-serif; line-height: 1.5; color: #111;">
-        <h1>Bienvenue ${firstname} !</h1>
+        <h1>Bienvenue ${escapeHtml(firstname)} !</h1>
         <p>
           Votre compte ${appName()} a bien été créé. Vous pouvez dès à présent
           vous connecter et rejoindre la communauté.
@@ -102,7 +112,7 @@ export const sendPasswordResetEmail = async ({
     subject: `Réinitialisation de votre mot de passe ${appName()}`,
     html: `
       <div style="font-family: sans-serif; line-height: 1.5; color: #111;">
-        <h1>Bonjour ${firstname},</h1>
+        <h1>Bonjour ${escapeHtml(firstname)},</h1>
         <p>
           Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le
           bouton ci-dessous pour en choisir un nouveau :

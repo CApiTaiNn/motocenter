@@ -6,18 +6,22 @@ const userSchema = new Schema(
   {
     firstname: {
       type: String,
+      maxlength: 50,
       required: true
     },
     lastname: {
       type: String,
+      maxlength: 50,
       required: true
     },
     pseudo: {
       type: String,
+      maxlength: 30,
       required: true
     },
     email: {
       type: String,
+      maxlength: 254,
       required: true,
       unique: true
     },
@@ -60,7 +64,8 @@ const userSchema = new Schema(
       type: String
     },
     image: {
-      type: String
+      type: String,
+      maxlength: 2048
     },
     // Not select:false — the frontend shows the verified state to the user.
     emailVerified: {

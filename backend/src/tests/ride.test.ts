@@ -272,7 +272,7 @@ describe('Ride Routes - /api/v1/rides', () => {
       const res = await request(app)
         .post('/api/v1/rides')
         .set('Cookie', authCookie)
-        .send({ title: 'Incomplete' })
+        .send({ title: 'Incomplete', duration: 1, distance: 1, geom: rideData.geom })
 
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('Validation failed')

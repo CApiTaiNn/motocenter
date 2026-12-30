@@ -242,7 +242,7 @@ async function postComment() {
     console.error('Error posting comment:', error)
     toast.add({
       title: 'Erreur',
-      description: "Votre commentaire n'a pas pu être ajouté.",
+      description: apiErrorMessage(error, "Votre commentaire n'a pas pu être ajouté."),
       color: 'error'
     })
   } finally {
@@ -286,7 +286,10 @@ onMounted(async () => {
     </UButton>
     <h1 class="flex items-center justify-center">{{ m.name }}</h1>
     <ShareButton :title="m.name" />
-    <img :src="m.imageUrl" :alt="`Image de la moto ${m.name}`" class="h-full w-1/4 min-w-[19%] flex-1 object-cover object-center max-lg:w-[35%]! max-md:w-[45%]!" />
+    <img v-if="m.imageUrl" :src="m.imageUrl" :alt="`Image de la moto ${m.name}`" class="h-full w-1/4 min-w-[19%] flex-1 object-cover object-center max-lg:w-[35%]! max-md:w-[45%]!" />
+    <div v-else class="flex w-1/4 min-w-[19%] flex-1 items-center justify-center max-lg:w-[35%]! max-md:w-[45%]!">
+      <UIcon name="i-lucide-bike" class="size-20 text-(--label-text) opacity-40" aria-hidden="true" />
+    </div>
 
     <div class="flex w-1/2 flex-col gap-2 rounded-lg border border-solid border-(--border-gray) p-4 max-lg:w-[70%]! max-md:w-[90%]!">
       <p><span class="font-bold">Marque:</span> {{ m.brand.name }}</p>

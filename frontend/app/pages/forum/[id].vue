@@ -87,10 +87,10 @@ const handleAddComment = async () => {
         color: 'error'
       })
     }
-  } catch {
+  } catch (error) {
     toast.add({
       title: 'Erreur',
-      description: "Votre commentaire n'a pas pu être ajouté.",
+      description: apiErrorMessage(error, "Votre commentaire n'a pas pu être ajouté."),
       color: 'error'
     })
   } finally {
