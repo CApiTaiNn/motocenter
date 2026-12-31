@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CountUp from 'vue-countup-v3'
 
 const { appName } = useRuntimeConfig().public
 
@@ -112,13 +111,19 @@ const buildRoad = async () => {
 
 // The motorbike follows a line at 60% of the viewport height. The path always
 // goes down, so a binary search finds the length where it meets that line.
+let furthest = 0
 const updateRoad = () => {
   const ol = roadEl.value
   const path = pathEl.value
   if (!ol || !path || !road.len) return
-  const target = reducedMotion.value
+  // The road is drawn once: scrolling back up does not erase it.
+  furthest = reducedMotion.value
     ? road.h
-    : Math.min(Math.max(window.innerHeight * 0.6 - ol.getBoundingClientRect().top, 0), road.h)
+    : Math.max(
+        furthest,
+        Math.min(Math.max(window.innerHeight * 0.6 - ol.getBoundingClientRect().top, 0), road.h)
+      )
+  const target = furthest
 
   let lo = 0
   let hi = road.len
@@ -220,18 +225,11 @@ onBeforeUnmount(() => {
           <div
             v-for="fact in facts"
             :key="fact.label"
-            class="relative flex flex-col items-center gap-1 overflow-hidden rounded-2xl border border-(--border-gray) bg-(--background) px-4 py-8 shadow-lg before:absolute before:inset-x-1/3 before:top-0 before:h-0.5 before:rounded-full before:bg-(--ui-primary)"
+            class="relative flex flex-col items-center gap-1 overflow-hidden rounded-lg border border-(--border-gray) bg-(--background) px-4 py-8 before:absolute before:inset-x-1/3 before:top-0 before:h-0.5 before:rounded-full before:bg-(--ui-primary)"
           >
             <dt class="order-2 text-sm text-(--label-text)">{{ fact.label }}</dt>
-            <dd class="order-1 text-5xl font-bold text-(--ui-primary) tabular-nums max-lg:text-4xl">
-              <CountUp
-                v-if="factsStarted && !reducedMotion"
-                :start-val="fact.from"
-                :end-val="fact.value"
-                :duration="2"
-                :options="{ useGrouping: false }"
-              />
-              <template v-else>{{ fact.value }}</template>
+            <dd class="order-1 font-['krona-one'] text-4xl text-(--ui-primary) tabular-nums max-lg:text-3xl">
+              {{ fact.value }}
             </dd>
           </div>
         </dl>

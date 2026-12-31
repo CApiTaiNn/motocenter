@@ -52,7 +52,7 @@ function handleCompareClick(itemId: string, imgUrl: string) {
     }"
   >
     <article
-      class="relative mx-2 flex h-full w-[240px] flex-col overflow-hidden rounded-[20px] border border-solid border-(--ui-primary)/15 transition duration-200 select-none focus-within:-translate-y-1 focus-within:shadow-xl hover:-translate-y-1 hover:shadow-xl max-lg:w-[190px]!"
+      class="relative mx-2 flex h-full w-[240px] flex-col overflow-hidden rounded-lg border border-(--border-gray) bg-(--background) transition-colors duration-200 select-none focus-within:border-(--ui-primary) hover:border-(--ui-primary)"
     >
       <div class="flex items-center justify-between px-3.5 pt-3">
         <span class="flex items-center gap-2 text-xs font-semibold text-(--label-text)">
@@ -96,12 +96,13 @@ function handleCompareClick(itemId: string, imgUrl: string) {
 
       <img
         v-if="item.imageUrl"
-        :src="item.imageUrl"
+        :src="motorcycleImage(item.imageUrl)"
         width="240"
         height="128"
         :alt="item.name"
         class="my-2 h-32 w-full object-contain"
         loading="lazy"
+        @error="restoreMotorcycleImage($event, item.imageUrl)"
       />
       <div v-else class="my-2 flex h-32 w-full items-center justify-center">
         <UIcon name="i-lucide-bike" class="size-14 text-(--label-text) opacity-40" aria-hidden="true" />

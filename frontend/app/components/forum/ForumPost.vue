@@ -47,7 +47,7 @@ const handlePostChange = () => {
             <!-- tags: colored category badge + brand -->
             <div class="flex flex-wrap items-center gap-2">
               <span
-                class="rounded-full border border-(--ui-primary)/35 bg-(--ui-primary)/10 px-2.5 py-0.5 text-xs font-medium tracking-wide text-(--ui-primary) uppercase"
+                class="text-xs font-semibold tracking-wide text-(--ui-primary) uppercase"
               >
                 {{ POST_CATEGORY_META[props.post.category]?.label }}
               </span>

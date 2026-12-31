@@ -23,7 +23,8 @@ const HIGHER_IS_BETTER = new Set(['horsePower', 'torque', 'speedMax'])
 const winner = computed<'first' | 'second' | null>(() => {
   const a = props.firstValue
   const b = props.secondValue
-  if (a === b) return null
+  // 0 means the figure is missing for that bike: nothing to compare.
+  if (a === b || !a || !b) return null
   if (LOWER_IS_BETTER.has(props.fieldName)) return a < b ? 'first' : 'second'
   if (HIGHER_IS_BETTER.has(props.fieldName)) return a > b ? 'first' : 'second'
   return null
@@ -130,44 +131,53 @@ function tradFieldName(fieldName: string) {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-3">
-    <p>{{ tradFieldName(props.fieldName) }}</p>
-    <div class="flex w-[80%] items-center justify-between gap-6 max-lg:w-[88%]! max-lg:flex-col! max-lg:gap-2! max-md:w-[95%]!">
-      <div class="flex flex-1 flex-row items-center gap-3 max-lg:w-full! max-lg:flex-row-reverse! max-lg:gap-[10px]">
-        <!-- Fixed-width value column so every row's bar starts at the same x. -->
-        <span class="w-20 shrink-0 text-right whitespace-nowrap tabular-nums max-lg:text-left!" :class="{ 'font-bold': winner === 'first' }">
-          <count-up
-            :end-val="parseField(props.firstValue).value"
-            :options="countUpOptions(props.firstValue)"
-          />
-        </span>
-        <div class="relative h-[15px] flex-1 max-lg:h-[10px]!">
-          <span class="bar-value absolute top-0 right-0 z-1 h-full rounded-lg bg-(image:--gradient-primary) max-lg:right-auto! max-lg:left-0 max-lg:transform-[rotateY(180deg)]" :style="{ width: firstPercent + '%' }"></span>
-          <span class="absolute top-0 left-0 size-full rounded-lg bg-(--color-track-bg)"></span>
-        </div>
+  <div class="mx-auto grid w-[80%] grid-cols-[1fr_auto_1fr] items-center gap-4 max-lg:w-[92%]! max-lg:gap-2">
+    <div class="flex items-center justify-end gap-3 max-lg:gap-2">
+      <!-- Fixed-width value column so every row's bar starts at the same x. -->
+      <span
+        class="w-28 shrink-0 text-right font-['krona-one'] text-base whitespace-nowrap tabular-nums max-lg:w-auto max-lg:text-xs"
+        :class="winner === 'first' && 'text-(--ui-primary)'"
+      >
+        <count-up
+          :end-val="parseField(props.firstValue).value"
+          :options="countUpOptions(props.firstValue)"
+        />
+      </span>
+      <div class="flex h-2 w-full max-w-64 justify-end bg-(--color-track-bg)">
+        <span
+          class="bar-value h-full"
+          :class="winner === 'first' ? 'bg-(--ui-primary)' : 'bg-(--label-text)'"
+          :style="{ width: firstPercent + '%' }"
+        ></span>
       </div>
-      <div class="flex flex-1 flex-row items-center gap-3 max-lg:w-full! max-lg:gap-[10px]">
-        <div class="relative h-[15px] flex-1 max-lg:h-[10px]!">
-          <span
-            class="bar-value absolute top-0 left-0 z-1 h-full transform-[rotateY(180deg)] rounded-lg bg-(image:--gradient-primary)"
-            :style="{ width: secondPercent + '%' }"
-          ></span>
-          <span class="absolute top-0 left-0 size-full rounded-lg bg-(--color-track-bg)"></span>
-        </div>
-        <span class="w-20 shrink-0 text-left whitespace-nowrap tabular-nums" :class="{ 'font-bold': winner === 'second' }">
-          <count-up
-            :end-val="parseField(props.secondValue).value"
-            :options="countUpOptions(props.secondValue)"
-          />
-        </span>
+    </div>
+    <p class="w-36 text-center text-sm! text-(--label-text) max-lg:w-24 max-lg:text-xs!">
+      {{ tradFieldName(props.fieldName) }}
+    </p>
+    <div class="flex items-center gap-3 max-lg:gap-2">
+      <div class="flex h-2 w-full max-w-64 bg-(--color-track-bg)">
+        <span
+          class="bar-value h-full"
+          :class="winner === 'second' ? 'bg-(--ui-primary)' : 'bg-(--label-text)'"
+          :style="{ width: secondPercent + '%' }"
+        ></span>
       </div>
+      <span
+        class="w-28 shrink-0 text-left font-['krona-one'] text-base whitespace-nowrap tabular-nums max-lg:w-auto max-lg:text-xs"
+        :class="winner === 'second' && 'text-(--ui-primary)'"
+      >
+        <count-up
+          :end-val="parseField(props.secondValue).value"
+          :options="countUpOptions(props.secondValue)"
+        />
+      </span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .bar-value {
-  animation: slide-in 2s ease-in-out;
+  animation: slide-in 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes slide-in {

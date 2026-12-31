@@ -9,18 +9,12 @@ useSeoMeta({
 </script>
 <template>
   <div>
-    <HeaderInfo :scroll-to-element-id="'map'">
+    <HeaderInfo :scroll-to-element-id="'map'" compact>
       <template #title>
-        <h1>
-          Trouver de nouveaux chemins à <br />
-          <span class="text-(--ui-primary)">Explorer</span>
-        </h1>
+        <h1>Les <span class="text-(--ui-primary)">balades</span> des membres</h1>
       </template>
       <template #subtitle>
-        <p>
-          Trouver facilement des nouveaux lieux, des nouvelles balades et des
-          nouvelles personnes pour les réaliser avec vous.
-        </p>
+        <p>Tracé, distance et durée de chaque balade, sur une carte en relief.</p>
       </template>
     </HeaderInfo>
 

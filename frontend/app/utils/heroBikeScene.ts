@@ -7,13 +7,20 @@ const TURN_RADIUS = 9
 // matches the lean angle (about 28 km/h): faster or slower looks wrong.
 const TURN_SPEED = 0.86
 const LEAN = 0.6
-// The second bike: outside line, a few metres behind, in the brand's red.
+// The second bike: outside line, in the brand's red. Its gap to the leader
+// swings between these two distances, in metres, once per loop.
 const RIVAL_RADIUS = 10.2
-const RIVAL_GAP = 2.3
-const RIVAL_SWING = 0.9
+const RIVAL_GAP_MIN = 0.4
+const RIVAL_GAP_MAX = 3.1
 const RIVAL_COLOUR = 0xd0121f
 const SHOT_SECONDS = 4.5
 const FADE_SECONDS = 0.35
+// Slow motion: when the rival draws level, in the second shot.
+const SLOW_AT = 6.75
+const SLOW_HALF_WIDTH = 1.3
+const SLOW_SPEED = 0.35
+// Lens radius in metres. Larger blurs more of what is off the focus distance.
+const APERTURE = 0.02
 
 /**
  * Camera shots, in the bike's own frame: `ahead` along its path, `out` away
@@ -28,25 +35,53 @@ const SHOTS: {
 }[] = [
   // Wide, from outside the turn: the bike leans away under the spot.
   { from: [6.5, 5, 1.8], to: [5, 3.8, 1.3], look: [0, 0, 0.55], fov: 38 },
-  // Low, inside the turn, on the front wheel's side.
-  { from: [3.6, -3.4, 0.35], to: [2.8, -2.6, 0.3], look: [0.2, 0, 0.5], fov: 34 },
-  // From above, under the spot.
-  { from: [0.6, 0.4, 8.5], to: [-0.4, 0.2, 7], look: [0, 0, 0], fov: 36 },
+  // Tracking shot at wheel height, from inside the turn: the bike leans
+  // towards the lens and the rival draws level behind it.
+  { from: [1.4, -5.4, 0.4], to: [-0.5, -4.7, 0.36], look: [-0.1, 0.5, 0.55], fov: 34 },
+  // Head-on and low: both headlights come at the lens.
+  { from: [7.5, 0.5, 0.5], to: [4.8, 0.35, 0.42], look: [0, 0.5, 0.6], fov: 30 },
   // Behind, low, on the inside: both bikes ahead.
   { from: [-5.8, -1.8, 1.1], to: [-4.4, -1.2, 0.9], look: [0.3, 0.4, 0.6], fov: 36 }
 ]
+const LOOP_SECONDS = SHOT_SECONDS * SHOTS.length
+
+/**
+ * Seconds of motion after `time` seconds of film. They differ because of the
+ * slow motion; the table is the running total, one entry per 1/120 s.
+ */
+const MOTION_STEP = 1 / 120
+const MOTION_TABLE = (() => {
+  const table = [0]
+  for (let i = 0; i < Math.round(LOOP_SECONDS / MOTION_STEP); i++) {
+    const distance = Math.abs(i * MOTION_STEP - SLOW_AT) / SLOW_HALF_WIDTH
+    const slow = distance < 1 ? (1 - distance * distance) ** 2 : 0
+    table.push(table[i]! + MOTION_STEP * (1 - (1 - SLOW_SPEED) * slow))
+  }
+  return table
+})()
+const motionAt = (time: number) => {
+  const loops = Math.floor(time / LOOP_SECONDS)
+  const at = (time - loops * LOOP_SECONDS) / MOTION_STEP
+  const i = Math.min(Math.floor(at), MOTION_TABLE.length - 2)
+  const within = MOTION_TABLE[i]! + (MOTION_TABLE[i + 1]! - MOTION_TABLE[i]!) * (at - i)
+  return loops * MOTION_TABLE[MOTION_TABLE.length - 1]! + within
+}
 
 /**
  * Hero background: a bike takes an endless turn in a dark room under one spot.
  */
 export async function createHeroBikeScene(
   canvas: HTMLCanvasElement,
-  options: { animate: boolean }
+  options: {
+    animate: boolean
+    /** Offline rendering: full quality whatever the screen, frames on demand. */
+    film?: { pixelRatio: number }
+  }
 ) {
   const THREE = await import('three')
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+  renderer.setPixelRatio(options.film?.pixelRatio ?? Math.min(window.devicePixelRatio, 1.5))
   renderer.outputEncoding = THREE.sRGBEncoding
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.25
@@ -57,9 +92,11 @@ export async function createHeroBikeScene(
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(0x000000, 7, 26)
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80)
+  camera.layers.enable(1)
 
   // Narrow screens get the light version: no mirror floor, smaller shadows.
-  const lite = canvas.clientWidth < 1024
+  const lite = !options.film && canvas.clientWidth < 1024
+  const detail = options.film ? 2048 : 1024
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
@@ -80,8 +117,8 @@ export async function createHeroBikeScene(
   if (!lite) {
     const { Reflector } = await import('three/examples/jsm/objects/Reflector.js')
     mirror = new Reflector(new THREE.PlaneGeometry(80, 80), {
-      textureWidth: 1024,
-      textureHeight: 1024,
+      textureWidth: detail,
+      textureHeight: detail,
       color: 0x8a8a8a,
       clipBias: 0.003
     })
@@ -120,6 +157,8 @@ export async function createHeroBikeScene(
         })
       )
       glow.position.set(x, y, 0)
+      // Own layer: the mirror floor must not reflect the halos.
+      glow.layers.set(1)
       glow.scale.setScalar(colour === 0xff2a2a ? 0.32 : 0.5)
       machine.add(glow)
     }
@@ -153,37 +192,63 @@ export async function createHeroBikeScene(
   scene.add(bike, rival.bike)
 
   // Headlight beam on the floor ahead of the bike.
-  const headlight = new THREE.SpotLight(0xfff1d6, 1.6, 14, 0.5, 0.9, 1.6)
+  const headlight = new THREE.SpotLight(0xfff1d6, 0.8, 14, 0.5, 0.9, 1.6)
   headlight.position.set(nose, height * 0.65, 0)
   headlight.target.position.set(nose + 5, -0.4, 0)
   bike.add(headlight, headlight.target)
 
   // A dark bike in a dark room needs a little light from every side.
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1012, 0.22))
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1012, 0.3))
 
-  const spot = new THREE.SpotLight(0xfff4e6, 7, 22, 0.46, 0.85, 1.4)
+  const spot = new THREE.SpotLight(0xfff4e6, 4.2, 22, 0.46, 0.9, 1.4)
   spot.castShadow = true
-  spot.shadow.mapSize.set(lite ? 512 : 1024, lite ? 512 : 1024)
+  spot.shadow.mapSize.set(lite ? 512 : detail, lite ? 512 : detail)
   spot.shadow.bias = -0.0005
   scene.add(spot, spot.target)
 
   // Red light from behind the bike, so its outline stays readable in the dark.
-  const rim = new THREE.PointLight(0xe5383b, 0.9, 6, 1.6)
+  const rim = new THREE.PointLight(0xe5383b, 0.5, 5, 1.8)
   scene.add(rim)
 
+  // Haze in the beam: soft clouds that drift under the spot.
+  const smoke = smokeTexture(THREE)
+  const clouds = Array.from({ length: 12 }, (_, i) => {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: smoke,
+        color: 0xfff4e6,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.045,
+        fog: false
+      })
+    )
+    sprite.scale.setScalar(3 + (i % 4) * 0.7)
+    // The mirror floor must not reflect the haze.
+    sprite.layers.set(1)
+    scene.add(sprite)
+    return sprite
+  })
+
   // Faint cone so the light reads as a spot even where it hits nothing.
-  const beam = new THREE.Mesh(
-    new THREE.ConeGeometry(3.3, 7.4, 48, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xfff4e6,
-      transparent: true,
-      opacity: 0.022,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      fog: false
-    })
-  )
+  const beam = new THREE.Group()
+  for (const radius of [1.3, 1.8, 2.3, 2.8, 3.3]) {
+    beam.add(
+      new THREE.Mesh(
+        new THREE.ConeGeometry(radius, 7.4, 48, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xfff4e6,
+          transparent: true,
+          opacity: 0.005,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          fog: false
+        })
+      )
+    )
+  }
   scene.add(beam)
 
   const ahead = new THREE.Vector3()
@@ -198,8 +263,15 @@ export async function createHeroBikeScene(
       .addScaledVector(out, v[1])
       .addScaledVector(up, v[2])
 
-  const draw = (time: number) => {
-    const angle = time * TURN_SPEED
+  const anchor = new THREE.Vector3()
+  const lensRight = new THREE.Vector3()
+  const lensUp = new THREE.Vector3()
+
+  // `lens` is a point on the lens, from -1 to 1 on each axis. Averaging frames
+  // drawn through several points blurs what is off the focus distance.
+  const draw = (time: number, lens?: [number, number]) => {
+    const moved = motionAt(time)
+    const angle = moved * TURN_SPEED
     out.set(Math.cos(angle), 0, Math.sin(angle))
     ahead.set(-Math.sin(angle), 0, Math.cos(angle))
     position.copy(out).multiplyScalar(TURN_RADIUS)
@@ -209,11 +281,13 @@ export async function createHeroBikeScene(
     bike.rotation.set(0, 0, 0)
     bike.rotateY(-angle - Math.PI / 2)
     bike.rotateX(LEAN)
-    const travelled = time * TURN_SPEED * TURN_RADIUS
+    const travelled = moved * TURN_SPEED * TURN_RADIUS
     for (const wheel of wheels) wheel.pivot.rotation.z = -travelled / wheel.radius
 
-    // The rival holds the outside line and closes in, then drops back.
-    const gap = RIVAL_GAP + Math.sin(time * 0.45) * RIVAL_SWING
+    // The rival holds the outside line, draws level during the slow motion,
+    // then drops back. One swing per loop, so the film repeats cleanly.
+    const swing = (1 - Math.cos(((time - SLOW_AT) / LOOP_SECONDS) * Math.PI * 2)) / 2
+    const gap = RIVAL_GAP_MIN + (RIVAL_GAP_MAX - RIVAL_GAP_MIN) * swing
     const rivalAngle = angle - gap / RIVAL_RADIUS
     rival.bike.position.set(
       Math.cos(rivalAngle) * RIVAL_RADIUS,
@@ -231,6 +305,14 @@ export async function createHeroBikeScene(
     spot.target.position.copy(position)
     beam.position.copy(position).addScaledVector(up, 3.7)
     place([-1.9, 1.3, 1.9], rim.position)
+    clouds.forEach((cloud, i) => {
+      const drift = moved * 0.25 + i * 2.1
+      place(
+        [Math.sin(drift) * 1.6, Math.cos(drift * 0.8 + i) * 1.6, 0.9 + ((i * 0.37) % 1) * 3.6],
+        cloud.position
+      )
+      cloud.material.rotation = drift * 0.3
+    })
 
     const shotIndex = Math.floor(time / SHOT_SECONDS) % SHOTS.length
     const shot = SHOTS[shotIndex]!
@@ -247,6 +329,15 @@ export async function createHeroBikeScene(
     camera.position.y += Math.sin(time * 9.1) * 0.006
     camera.position.addScaledVector(out, Math.sin(time * 13.7) * 0.004)
     camera.lookAt(place(shot.look, lookAt))
+    if (lens) {
+      // Move on the lens, then aim at the same point: it stays sharp.
+      lensRight.setFromMatrixColumn(camera.matrixWorld, 0)
+      lensUp.setFromMatrixColumn(camera.matrixWorld, 1)
+      camera.position
+        .addScaledVector(lensRight, lens[0] * APERTURE)
+        .addScaledVector(lensUp, lens[1] * APERTURE)
+      camera.lookAt(lookAt)
+    }
     // Portrait screens are narrow: a wider lens keeps the whole bike in frame.
     const fov = camera.aspect < 1 ? shot.fov * 1.5 : shot.fov
     if (camera.fov !== fov) {
@@ -255,10 +346,16 @@ export async function createHeroBikeScene(
     }
 
     // Each cut goes through black.
-    const fade = Math.min(inShot, SHOT_SECONDS - inShot) / FADE_SECONDS
-    canvas.style.opacity = options.animate ? String(Math.min(fade, 1)) : '1'
+    const fade = Math.min(Math.min(inShot, SHOT_SECONDS - inShot) / FADE_SECONDS, 1)
+    canvas.style.opacity = options.animate ? String(fade) : '1'
 
     renderer.render(scene, camera)
+
+    // Where the leading rider's helmet is on screen, from 0 to 1 on each
+    // axis: the page hangs its figures there.
+    anchor.set(0.15, 1.3, 0)
+    bike.localToWorld(anchor).project(camera)
+    return { fade, x: (anchor.x + 1) / 2, y: (1 - anchor.y) / 2 }
   }
 
   // The bike sits right of the text on wide screens, below it on narrow ones.
@@ -268,7 +365,7 @@ export async function createHeroBikeScene(
     if (!width || !height) return
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    if (width >= 1024) {
+    if (options.film ? width >= height : width >= 1024) {
       camera.setViewOffset(width, height, -width * 0.2, 0, width, height)
     } else {
       camera.setViewOffset(width, height, 0, -height * 0.2, width, height)
@@ -297,6 +394,13 @@ export async function createHeroBikeScene(
   resize()
 
   return {
+    /** Seconds before the film repeats. */
+    loopSeconds: LOOP_SECONDS,
+    /**
+     * Draws one frame. Returns how visible it is (0 in a cut, else 1) and
+     * where the leading rider is on screen.
+     */
+    renderAt: (time: number, lens?: [number, number]) => draw(time, lens),
     start() {
       if (running || !options.animate) return
       running = true
@@ -321,6 +425,7 @@ export async function createHeroBikeScene(
       })
       reflections.dispose()
       halo.dispose()
+      smoke.dispose()
       renderer.dispose()
     }
   }
@@ -408,5 +513,27 @@ function haloTexture(THREE: typeof Three) {
   gradient.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, size, size)
+  return new THREE.CanvasTexture(canvas)
+}
+
+/** Soft, uneven cloud for the haze, drawn once on a canvas. */
+function smokeTexture(THREE: typeof Three) {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  for (let i = 0; i < 46; i++) {
+    // Blobs stay clear of the edges, so the sprite has no visible square.
+    const a = Math.random() * Math.PI * 2
+    const d = Math.random() * size * 0.26
+    const x = size / 2 + Math.cos(a) * d
+    const y = size / 2 + Math.sin(a) * d
+    const r = size * (0.08 + Math.random() * 0.14)
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, r)
+    gradient.addColorStop(0, 'rgba(255,255,255,0.16)')
+    gradient.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, size, size)
+  }
   return new THREE.CanvasTexture(canvas)
 }

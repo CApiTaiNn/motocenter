@@ -256,16 +256,16 @@ body {
   white-space: nowrap;
   user-select: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx-scene {
-    height: auto !important;
-  }
-  .fx-stage {
-    position: static;
-    height: auto;
-    min-height: 0;
-    padding-block: 4rem;
-  }
+/* A scene that has played to the end: no more pinning, it is an ordinary
+   block showing its final state. */
+.fx-scene.fx-settled {
+  height: auto !important;
+}
+.fx-settled .fx-stage {
+  position: static;
+  height: auto;
+  min-height: 0;
+  padding-block: 5rem;
 }
 
 /* Page change: short fade and rise. */

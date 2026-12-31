@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, computed, nextTick, reactive } from 'vue'
 import type { IMotorcycle } from '~/types/motorcycles'
-import CountUp from 'vue-countup-v3'
 import type { IMessage } from '~/types/messages'
 import Comment from '~/components/forum/Comment.vue'
 import { useAuth } from '~/composables/useAuth'
@@ -110,14 +109,14 @@ const fieldMaxRef = reactive<Record<string, number>>({
 
 const fieldLabels: Record<string, string> = {
   year: 'Année',
-  engine_size: 'Cylindrée (cc)',
-  horsePower: 'Puissance (ch)',
-  torque: 'Couple (Nm)',
-  weight: 'Poids (kg)',
-  consumption: 'Consommation (L/100km)',
-  acceleration: 'Accélération (0-100)',
-  speedMax: 'Vitesse max (km/h)',
-  price: 'Prix (€)'
+  engine_size: 'Cylindrée',
+  horsePower: 'Puissance',
+  torque: 'Couple',
+  weight: 'Poids',
+  consumption: 'Consommation',
+  acceleration: '0 à 100 km/h',
+  speedMax: 'Vitesse max',
+  price: 'Prix'
 }
 
 const statsNumbers = computed(() => {
@@ -152,12 +151,33 @@ const statsGroups = computed(() => {
     .filter((g) => g.stats.length > 0)
 })
 
-function getCountUpOptions(key: string) {
-  return {
-    useEasing: true,
-    separator: key === 'year' ? '' : '\u00A0'
-  }
+const STAT_UNITS: Record<string, string> = {
+  engine_size: 'cc',
+  horsePower: 'ch',
+  torque: 'Nm',
+  weight: 'kg',
+  consumption: 'L/100 km',
+  acceleration: 's',
+  speedMax: 'km/h',
+  price: '€'
 }
+// The year is not a quantity: no thousands separator.
+const formatStat = (key: string, value: number) =>
+  `${key === 'year' ? value : value.toLocaleString('fr-FR')} ${STAT_UNITS[key] ?? ''}`.trim()
+
+// The four figures shown beside the name, when the bike has them.
+const keyFigures = computed(() => {
+  const bike = m.value
+  if (!bike) return []
+  return [
+    { label: 'Puissance', value: bike.horsePower, unit: 'ch' },
+    { label: 'Couple', value: bike.torque, unit: 'Nm' },
+    { label: 'Poids', value: bike.weight, unit: 'kg' },
+    { label: 'Prix', value: bike.price, unit: '€' }
+  ]
+    .filter((figure) => figure.value != null)
+    .map((figure) => ({ ...figure, value: Number(figure.value).toLocaleString('fr-FR') }))
+})
 
 async function fetchMax() {
   const data = await $fetch<IMaxStats>(`${apiBase}motorcycles/max-stats`)
@@ -256,7 +276,7 @@ onMounted(async () => {
   await fetchMax()
   await fetchMessages()
 
-  // Start the count-up when the stats block scrolls into view.
+  // The bars grow when the stats block scrolls into view.
   await nextTick()
   if (statsRef.value) {
     const observer = new IntersectionObserver(
@@ -274,124 +294,163 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="m" class="flex flex-col items-center gap-8 pb-16">
-    <UButton
-      variant="link"
-      color="neutral"
-      icon="i-lucide-arrow-left"
-      class="mt-4 mr-auto ml-4 px-2"
-      @click="goBack"
-    >
-      Retour
-    </UButton>
-    <h1 class="flex items-center justify-center">{{ m.name }}</h1>
-    <ShareButton :title="m.name" />
-    <img v-if="m.imageUrl" :src="m.imageUrl" :alt="`Image de la moto ${m.name}`" class="h-full w-1/4 min-w-[19%] flex-1 object-cover object-center max-lg:w-[35%]! max-md:w-[45%]!" />
-    <div v-else class="flex w-1/4 min-w-[19%] flex-1 items-center justify-center max-lg:w-[35%]! max-md:w-[45%]!">
-      <UIcon name="i-lucide-bike" class="size-20 text-(--label-text) opacity-40" aria-hidden="true" />
-    </div>
+  <div v-if="m" class="flex flex-col pb-16">
+    <section class="grid items-center gap-10 px-[10%] pt-6 pb-16 max-lg:px-[8%] max-md:px-[5%] lg:grid-cols-[5fr_6fr]">
+      <div class="flex flex-col gap-6">
+        <UButton
+          variant="link"
+          color="neutral"
+          icon="i-lucide-arrow-left"
+          class="-ml-2 self-start px-2"
+          @click="goBack"
+        >
+          Retour
+        </UButton>
+        <div class="flex flex-col gap-2">
+          <span class="text-sm text-(--label-text)">
+            {{ m.brand.name }} · {{ m.year }}
+            <template v-if="m.engine_size"> · {{ m.engine_size }} cm³</template>
+          </span>
+          <h1 class="max-lg:text-4xl!">{{ m.name }}</h1>
+        </div>
 
-    <div class="flex w-1/2 flex-col gap-2 rounded-lg border border-solid border-(--border-gray) p-4 max-lg:w-[70%]! max-md:w-[90%]!">
-      <p><span class="font-bold">Marque:</span> {{ m.brand.name }}</p>
-      <p><span class="font-bold">Modèle:</span> {{ m.name }}</p>
-      <p><span class="font-bold">Année:</span> {{ m.year }}</p>
-      <p><span class="font-bold">Moteur:</span> {{ m.engine_size }} cm³</p>
-    </div>
+        <dl v-if="keyFigures.length" class="grid grid-cols-4 gap-4 border-y border-(--border-gray) py-5 max-sm:grid-cols-2">
+          <div v-for="figure in keyFigures" :key="figure.label" class="flex flex-col gap-1">
+            <dt class="text-xs text-(--label-text)">{{ figure.label }}</dt>
+            <dd class="font-['krona-one'] text-lg whitespace-nowrap tabular-nums max-lg:text-base">
+              {{ figure.value }}
+              <span class="text-xs text-(--label-text)">{{ figure.unit }}</span>
+            </dd>
+          </div>
+        </dl>
 
-    <div ref="statsRef" class="w-3/5 max-lg:w-[75%]! max-md:w-[90%]!">
-      <h2 class="mb-4 text-center text-3xl max-lg:text-lg">Caractéristiques</h2>
-      <div v-for="group in statsGroups" :key="group.label" class="mb-8">
-        <h3 class="mb-3 border-l-[3px] border-solid border-(--ui-primary) pl-1 font-['Krona_One',sans-serif] text-sm tracking-[0.08em] text-gray-500 uppercase">{{ group.label }}</h3>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-          <div v-for="stat in group.stats" :key="stat.label" class="flex flex-col items-center gap-2 rounded-lg border border-solid border-gray-300 p-4">
-            <span class="text-center text-sm font-bold text-gray-500">{{ stat.label }}</span>
-            <CountUp
-              v-if="countStarted"
-              class="text-2xl font-bold"
-              :end-val="Number(stat.value)"
-              :duration="3.5"
-              :options="getCountUpOptions(stat.key)"
-            />
-            <span v-else class="text-2xl font-bold">0</span>
-            <div class="h-[10px] w-full overflow-hidden rounded-lg bg-(--color-track-bg)">
-              <div class="bar-fill h-full rounded-lg" :style="{ width: stat.percent + '%' }"></div>
+        <div class="flex flex-wrap items-center gap-4">
+          <UButton
+            size="xl"
+            color="primary"
+            class="px-8 text-white"
+            :to="{ path: '/comparo', query: { first: m._id } }"
+          >
+            Comparer avec une autre moto
+          </UButton>
+          <ShareButton :title="m.name" />
+        </div>
+      </div>
+
+      <img
+        v-if="m.imageUrl"
+        v-reveal
+        :src="motorcycleImage(m.imageUrl)"
+        :alt="`Image de la moto ${m.name}`"
+        fetchpriority="high"
+        class="max-h-[60vh] w-full object-contain"
+        @error="restoreMotorcycleImage($event, m.imageUrl)"
+      />
+      <div v-else class="flex min-h-60 items-center justify-center">
+        <UIcon name="i-lucide-bike" class="size-20 text-(--label-text) opacity-40" aria-hidden="true" />
+      </div>
+    </section>
+
+    <section ref="statsRef" class="band flex flex-col gap-8 px-[10%] py-16 max-lg:px-[8%] max-md:px-[5%]">
+      <h2 class="max-lg:text-2xl!">Caractéristiques</h2>
+      <div class="grid gap-x-16 gap-y-10 lg:grid-cols-3">
+        <div v-for="group in statsGroups" :key="group.label" class="flex flex-col gap-5">
+          <h3 class="font-['krona-one'] text-sm! tracking-[0.08em] text-(--ui-primary) uppercase">
+            {{ group.label }}
+          </h3>
+          <dl class="flex flex-col gap-5">
+            <div v-for="stat in group.stats" :key="stat.label" class="flex flex-col gap-2">
+              <div class="flex items-baseline justify-between gap-4">
+                <dt class="text-sm text-(--label-text)">{{ stat.label }}</dt>
+                <dd class="font-semibold tabular-nums">{{ formatStat(stat.key, stat.value) }}</dd>
+              </div>
+              <!-- Share of the highest value in the catalogue. -->
+              <div v-if="stat.key !== 'year'" class="h-1.5 w-full bg-(--color-track-bg)" aria-hidden="true">
+                <div
+                  class="bar-fill h-full bg-(--ui-primary)"
+                  :style="{ width: (countStarted ? stat.percent : 0) + '%' }"
+                ></div>
+              </div>
             </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-6 px-[10%] py-16 max-lg:px-[8%] max-md:px-[5%]">
+      <h2 class="max-lg:text-2xl!">Son moteur</h2>
+      <AudioPlayer v-if="m.soundLink" :src="m.soundLink" />
+      <p v-else class="text-(--label-text)">Aucun extrait audio disponible pour cette moto.</p>
+    </section>
+
+    <section class="band grid gap-12 px-[10%] py-16 max-lg:px-[8%] max-md:px-[5%] lg:grid-cols-[6fr_5fr]">
+      <div class="flex flex-col gap-6">
+        <h2 class="max-lg:text-2xl!">Commentaires présents sur la moto</h2>
+        <div
+          v-if="commentsMotorcycle.length > 0"
+          class="rounded-lg border border-(--border-gray) bg-(--background) p-6 max-md:p-4"
+        >
+          <div v-for="motoComment in commentsMotorcycle" :key="motoComment._id">
+            <Comment :response="motoComment" />
           </div>
         </div>
+        <p v-else class="text-(--label-text)">Aucun commentaire sur la moto, ajouter le premier.</p>
       </div>
-    </div>
 
-    <UCard class="mt-8 flex w-3/5 flex-col items-center gap-2 max-lg:w-[75%]! max-md:w-[90%]!">
-      <div class="mb-4 flex items-center gap-2">
-        <UIcon name="i-lucide-audio-waveform" class="size-6 text-(--ui-primary)" />
-        <h2 class="text-2xl max-lg:text-base">Son moteur</h2>
-      </div>
-      <AudioPlayer v-if="m.soundLink" :src="m.soundLink" />
-      <p v-else class="py-4 text-center text-gray-500 italic">Aucun extrait audio disponible pour cette moto.</p>
-    </UCard>
-
-    <h2 class="text-2xl max-lg:text-base">Commentaires présents sur la moto</h2>
-    <div v-if="commentsMotorcycle.length > 0" class="h-fit max-w-1/2 flex-1 rounded-[20px] border border-solid border-gray-300 p-8 max-lg:max-w-[72%]! max-md:max-w-[95%]!">
-      <div v-for="motoComment in commentsMotorcycle" :key="motoComment._id">
-        <Comment :response="motoComment" />
-      </div>
-    </div>
-    <p v-else>Aucun commentaire sur la moto, ajouter le premier.</p>
-
-    <UCard v-if="!isAuthenticated" class="relative mx-[25%] my-12 min-h-100 w-1/2 rounded-[20px] border border-solid border-gray-500 max-lg:mx-[12%] max-lg:min-h-auto max-lg:w-[76%] max-md:mx-4 max-md:my-6 max-md:w-auto">
-      <div class="flex flex-col items-center gap-4 p-8 text-center">
-        <UIcon name="i-lucide-users" class="size-12 text-(--ui-primary)" />
-        <h3>Rejoignez la communauté</h3>
-        <p class="max-w-md text-gray-500">
-          Connectez-vous pour débattre et partager vos avis sur cette moto.
-        </p>
-        <UButton color="primary" size="xl" class="cursor-pointer text-white!" @click="open()">
-          Se connecter
-        </UButton>
-      </div>
-    </UCard>
-    <div v-else class="relative mx-[25%] my-12 min-h-100 w-1/2 rounded-[20px] border border-solid border-gray-500 max-lg:mx-[12%] max-lg:min-h-auto max-lg:w-[76%] max-md:mx-4 max-md:my-6 max-md:w-auto">
-      <div v-if="!messagePosted" class="flex h-full min-h-100 flex-col justify-between p-8 max-lg:min-h-auto max-lg:p-4">
-        <h4 class="text-center">
-          Déjà roulé sur cette moto ?<br />
-          Faites le savoir à la communauté !
-        </h4>
-        <div class="flex flex-col gap-4">
-          <UTextarea
-v-model="comment.content" size="xl"
-            placeholder="Un retour d'expérience, un conseil d'entretien ou encore une question" />
+      <div class="self-start rounded-lg border border-(--border-gray) bg-(--background) p-8 max-md:p-5">
+        <div v-if="!isAuthenticated" class="flex flex-col gap-4">
+          <h3>Rejoignez la communauté</h3>
+          <p class="text-(--label-text)">
+            Connectez-vous pour débattre et partager vos avis sur cette moto.
+          </p>
+          <UButton color="primary" size="xl" class="cursor-pointer self-start px-8 text-white!" @click="open()">
+            Se connecter
+          </UButton>
         </div>
-        <UButton
-          class="m-1 self-end rounded-4xl text-xs"
-          size="xl"
-          :loading="isPosting"
-          :disabled="!comment.content"
-          @click="postComment"
-          >Poster</UButton
-        >
+        <div v-else-if="!messagePosted" class="flex flex-col gap-5">
+          <h4>
+            Déjà roulé sur cette moto ?<br />
+            Faites le savoir à la communauté !
+          </h4>
+          <UTextarea
+            v-model="comment.content"
+            size="xl"
+            :rows="5"
+            placeholder="Un retour d'expérience, un conseil d'entretien ou encore une question"
+          />
+          <UButton
+            class="self-end px-8"
+            size="xl"
+            :loading="isPosting"
+            :disabled="!comment.content"
+            @click="postComment"
+            >Poster</UButton
+          >
+        </div>
+        <div v-else class="flex flex-col gap-4">
+          <h4>Merci pour votre contribution !</h4>
+          <p>
+            Votre commentaire a été posté avec succès. Il apparaîtra dans la
+            section des commentaires correspondante.
+          </p>
+        </div>
       </div>
-      <div v-else class="flex h-fit min-h-100 flex-col justify-center gap-8 p-8 max-lg:min-h-auto max-lg:p-4">
-        <h4 class="text-center">Merci pour votre contribution !</h4>
-        <p class="text-center">
-          Votre commentaire a été posté avec succès. Il apparaîtra dans la
-          section des commentaires correspondante.
-        </p>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-/* Kept: gradient background (var(--gradient-primary)) + keyframe animation
-   don't map to a single Tailwind utility. */
-.bar-fill {
-  background: var(--gradient-primary);
-  animation: slide-in 2s ease-in-out;
+.band {
+  background-color: var(--background-secondary);
 }
 
-@keyframes slide-in {
-  from {
-    width: 0;
+/* The bars grow once, when the block scrolls into view. */
+.bar-fill {
+  transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill {
+    transition: none;
   }
 }
 </style>

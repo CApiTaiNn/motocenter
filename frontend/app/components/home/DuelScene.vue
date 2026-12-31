@@ -5,7 +5,7 @@ import type { IMotorcycle } from '~/types/motorcycles'
 const props = defineProps<{ bikes: IMotorcycle[] }>()
 
 const scene = ref<HTMLElement | null>(null)
-const progress = useScrollScene(scene)
+const { progress } = useScrollScene(scene)
 
 const left = computed(() => props.bikes[0])
 const right = computed(() => props.bikes[1])
@@ -63,10 +63,10 @@ const bikeName = (bike?: IMotorcycle) =>
 
       <div class="grid w-full max-w-5xl grid-cols-2 items-end gap-6">
         <NuxtLink :to="`/motorcycle/${left._id}`" class="fx-bike fx-bike-left">
-          <img :src="left.imageUrl" :alt="bikeName(left)" class="h-[26vh] w-full object-contain max-lg:h-[18vh]" @error="($event.target as HTMLImageElement).style.visibility = 'hidden'" />
+          <img :src="motorcycleImage(left.imageUrl)" :alt="bikeName(left)" class="h-[26vh] w-full object-contain max-lg:h-[18vh]" @error="restoreMotorcycleImage($event, left.imageUrl)" />
         </NuxtLink>
         <NuxtLink :to="`/motorcycle/${right._id}`" class="fx-bike fx-bike-right">
-          <img :src="right.imageUrl" :alt="bikeName(right)" class="h-[26vh] w-full object-contain max-lg:h-[18vh]" @error="($event.target as HTMLImageElement).style.visibility = 'hidden'" />
+          <img :src="motorcycleImage(right.imageUrl)" :alt="bikeName(right)" class="h-[26vh] w-full object-contain max-lg:h-[18vh]" @error="restoreMotorcycleImage($event, right.imageUrl)" />
         </NuxtLink>
       </div>
 

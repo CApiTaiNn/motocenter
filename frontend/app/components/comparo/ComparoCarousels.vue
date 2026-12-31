@@ -11,6 +11,9 @@ const apiBase = useRuntimeConfig().public.apiBase
 const PROJECT =
   'name,year,horsePower,torque,weight,price,imageUrl,brand,category,isAvailableA2,numberOfComparison'
 const LIMIT = 10
+// Most catalogue bikes have no photo yet: show the ones that have one first,
+// then the most compared.
+const SORT = JSON.stringify({ imageUrl: -1, numberOfComparison: -1 })
 
 const groups = reactive([
   { title: 'Pour la performance', filter: { category: 'sportsbike' }, items: [] as IMotorcycle[] },
@@ -31,7 +34,7 @@ async function fetchGroups() {
       groups.map(async (group) => {
         const data = await $fetch<{ motorcycles: IMotorcycle[] }>(
           `${apiBase}motorcycles`,
-          { params: { filter: JSON.stringify(group.filter), project: PROJECT, limit: LIMIT } }
+          { params: { filter: JSON.stringify(group.filter), project: PROJECT, sort: SORT, limit: LIMIT } }
         )
         group.items = data.motorcycles
       })

@@ -149,6 +149,22 @@ function handleDelete(side?: 'left' | 'right') {
   showResultat.value = false
 }
 
+// A bike's own page links here with that bike already chosen (?first=<id>).
+const route = useRoute()
+onMounted(async () => {
+  const first = route.query.first
+  if (typeof first !== 'string' || motorcycle1Id.value) return
+  // Shown in the bar at the bottom, like a bike picked from a carousel.
+  const data = await $fetch<{ motorcycles: IMotorcycle[] }>(`${apiBase}motorcycles`, {
+    params: { filter: JSON.stringify({ _id: first }), project: 'name,imageUrl,brand' }
+  }).catch(() => null)
+  const bike = data?.motorcycles[0]
+  if (!bike || motorcycle1Id.value) return
+  motorcycle1.value = bike
+  motorcycle1PreviewUrl.value = bike.imageUrl ?? ''
+  motorcycle1Id.value = bike._id
+})
+
 // Auto-trigger comparison the moment two *different* motorcycles are picked.
 watch([motorcycle1Id, motorcycle2Id], ([id1, id2]) => {
   if (id1 && id2 && id1 !== id2) {
@@ -165,16 +181,10 @@ watch([motorcycle1Id, motorcycle2Id], ([id1, id2]) => {
     <div class="relative z-10">
     <HeaderInfo :scroll-to-element-id="'form'" compact>
       <template #title>
-        <h1>
-          Comparez. Choisissez. <br />
-          <span class="text-(--ui-primary)">Pilotez</span>
-        </h1>
+        <h1>Comparez <span class="text-(--ui-primary)">deux motos</span></h1>
       </template>
       <template #subtitle>
-        <p>
-          Comparez facilement les performances, prix et caractéristiques de vos
-          motos préférées.
-        </p>
+        <p>Puissance, couple, poids, prix et son moteur, côte à côte.</p>
       </template>
     </HeaderInfo>
     <div class="mt-8 flex flex-col justify-center gap-16">
@@ -199,22 +209,22 @@ watch([motorcycle1Id, motorcycle2Id], ([id1, id2]) => {
         v-if="loadingResultat"
         class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4"
       >
-        <USkeleton class="mx-auto h-10 w-80 rounded-full" />
+        <USkeleton class="mx-auto h-10 w-80 rounded-lg" />
         <USkeleton
           v-for="n in 4"
           :key="n"
-          class="h-16 w-full rounded-xl"
+          class="h-16 w-full rounded-lg"
         />
       </div>
       <Transition>
         <div v-if="showResultat" ref="resultat" class="scroll-mt-24">
-          <nav class="mx-auto mb-12 flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full border border-(--border-gray) bg-(--background) p-1" role="tablist">
+          <nav class="mx-auto mb-12 flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-lg border border-(--border-gray) bg-(--background) p-1" role="tablist">
             <button
               v-for="tab in resultTabs"
               :key="tab.key"
               type="button"
               :class="[
-                'cursor-pointer rounded-full border-none bg-transparent px-6 py-2 font-[\'Poppins\',sans-serif] text-base font-medium whitespace-nowrap text-(--text-color) decoration-(--ui-primary) decoration-2 underline-offset-6 transition-[background-color,text-decoration-color] duration-200 ease-[ease]',
+                'cursor-pointer rounded-md border-none bg-transparent px-6 py-2 font-[\'Poppins\',sans-serif] text-base font-medium whitespace-nowrap text-(--text-color) decoration-(--ui-primary) decoration-2 underline-offset-6 transition-[background-color,text-decoration-color] duration-200 ease-[ease]',
                 activeResultTab === tab.key
                   ? 'font-semibold underline'
                   : 'hover:bg-(--ui-primary)/5'
@@ -227,14 +237,13 @@ watch([motorcycle1Id, motorcycle2Id], ([id1, id2]) => {
             </button>
           </nav>
 
-          <div v-show="activeResultTab === 'stats'" class="tab-panel">
+          <div v-show="activeResultTab === 'stats'" class="tab-panel flex flex-col gap-6">
             <div v-for="field in comparison.numbers" :key="field.fieldName">
               <ResultatFieldNumber
                 :field-name="field.fieldName"
                 :first-value="field.firstValue"
                 :second-value="field.secondValue"
               />
-              <br />
             </div>
           </div>
           <div v-show="activeResultTab === 'images'" class="tab-panel">

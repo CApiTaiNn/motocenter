@@ -182,17 +182,12 @@ const displayedPosts = computed(() => {
 
 <template>
   <div>
-    <HeaderInfo :scroll-to-element-id="'forum'">
+    <HeaderInfo :scroll-to-element-id="'forum'" compact>
       <template #title>
-        <h1>
-          Bienvenue sur le <br />
-          <span class="text-(--ui-primary)">Forum</span>
-        </h1>
+        <h1>Le <span class="text-(--ui-primary)">forum</span></h1>
       </template>
       <template #subtitle>
-        <p>
-          Échanger librement sur votre sujet favori en lien avec la moto.
-        </p>
+        <p>Entretien, pannes, conseils d'achat et avis sur les modèles.</p>
       </template>
     </HeaderInfo>
     <div id="forum" class="m-[2em] flex flex-row items-start gap-[0.5em] md:gap-[1.25em] lg:gap-[2em]">

@@ -6,7 +6,7 @@ import { mockHomeApi, motorcycles, rides } from './fixtures/home'
 // first as a safety net; mockHomeApi's specific regexes are registered after it
 // and therefore win.
 //
-// SSR note: the motorcycle carousel loads during SSR (useAsyncData), which
+// SSR note: the motorcycle list loads during SSR (useAsyncData), which
 // page.route cannot intercept on a direct goto. We reach the page through
 // visitViaSpa(), a client-side navigation where the mocks apply.
 
@@ -18,9 +18,10 @@ test.describe('home page (/)', () => {
 
   // --- Hero section -------------------------------------------------------
 
-  test('hero "Essayer" button links to /comparo', async ({ page }) => {
+  test('hero "Comparer deux motos" button links to /comparo', async ({ page }) => {
     await visitViaSpa(page, '/')
-    await page.getByRole('link', { name: 'Essayer' }).click()
+    // The same label closes the page: the hero's is the first.
+    await page.getByRole('link', { name: 'Comparer deux motos', exact: true }).first().click()
     await expect(page).toHaveURL('/comparo')
   })
 
@@ -38,14 +39,14 @@ test.describe('home page (/)', () => {
     await expect(page.getByLabel('E-mail')).toBeVisible()
   })
 
-  // --- ComparoSection -----------------------------------------------------
+  // --- DuelScene ----------------------------------------------------------
 
-  test('ComparoSection "Lancer une comparaison" links to /comparo', async ({
+  test('DuelScene "Comparer deux autres motos" links to /comparo', async ({
     page
   }) => {
     await visitViaSpa(page, '/')
     await page
-      .getByRole('link', { name: 'Lancer une comparaison' })
+      .getByRole('link', { name: 'Comparer deux autres motos' })
       .click()
     await expect(page).toHaveURL('/comparo')
   })
@@ -76,11 +77,11 @@ test.describe('home page (/)', () => {
     ])
   })
 
-  test('RideSection "Explorer la carte" button links to /ride', async ({
+  test('RideSection "Voir la carte" button links to /ride', async ({
     page
   }) => {
     await visitViaSpa(page, '/')
-    await page.getByRole('link', { name: 'Explorer la carte' }).click()
+    await page.getByRole('link', { name: 'Voir la carte' }).click()
     await expect(page).toHaveURL('/ride')
   })
 
@@ -101,66 +102,22 @@ test.describe('home page (/)', () => {
 
   // --- ForumSection -------------------------------------------------------
 
-  test('ForumSection "Rejoindre le forum" button links to /forum', async ({
+  test('ForumSection "Voir le forum" button links to /forum', async ({
     page
   }) => {
     await visitViaSpa(page, '/')
-    await page.getByRole('link', { name: 'Rejoindre le forum' }).click()
+    await page.getByRole('link', { name: 'Voir le forum' }).click()
     await expect(page).toHaveURL('/forum')
   })
 
-  // --- Best-sellers carousel (CarrouselMotorcycles) -----------------------
+  // --- LineupStrip ---------------------------------------------------------
 
-  test('best-seller card navigates to its motorcycle detail page', async ({
+  test('line-up card navigates to its motorcycle detail page', async ({
     page
   }) => {
     await visitViaSpa(page, '/')
-    // Article @click -> navigateTo(`/motorcycle/${item._id}`). Click the card's
-    // name heading; the click bubbles to the article handler.
-    await page
-      .getByRole('heading', { name: motorcycles[0]!.name })
-      .first()
-      .click()
+    // Each card of the line-up is one link to the bike's page.
+    await page.locator(`a[href="/motorcycle/${motorcycles[0]!._id}"]`).last().click()
     await expect(page).toHaveURL(`/motorcycle/${motorcycles[0]!._id}`)
-  })
-
-  test('best-seller "Comparer" button navigates to /comparo', async ({
-    page
-  }) => {
-    await visitViaSpa(page, '/')
-    // handleCompareClick: off the /comparo page it navigates to /comparo.
-    // @click.stop keeps this separate from the card's detail-page navigation.
-    await page.getByRole('button', { name: 'Comparer' }).first().click()
-    await expect(page).toHaveURL('/comparo')
-  })
-
-  test('best-seller carousel "next" arrow advances without leaving the page', async ({
-    page
-  }) => {
-    // The UCarousel only renders its prev/next arrows when the rail actually
-    // overflows, so this test needs more bikes than fit on screen. Re-mock the
-    // list endpoint with a longer list (registered after beforeEach's handler,
-    // so it wins).
-    const many = Array.from({ length: 10 }, (_, i) => ({
-      ...motorcycles[0]!,
-      _id: `bestseller-${i}`,
-      name: `Best-seller ${i}`
-    }))
-    await page.route(/\/api\/v1\/motorcycles\?/, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ motorcycles: many })
-      })
-    )
-
-    await visitViaSpa(page, '/')
-    // UCarousel renders prev/next arrow buttons (aria-labels "Prev"/"Next")
-    // once the rail overflows; match the "next" arrow by its accessible name.
-    const next = page.getByRole('button', { name: /next|suivant/i }).first()
-    await expect(next).toBeVisible()
-    await next.click()
-    // The arrow only scrolls the carousel — it must not navigate away.
-    await expect(page).toHaveURL('/')
   })
 })

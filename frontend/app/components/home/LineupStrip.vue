@@ -5,7 +5,7 @@ const props = defineProps<{ bikes: IMotorcycle[] }>()
 
 // Vertical scroll moves the row sideways; one more bike, a little more scroll.
 const scene = ref<HTMLElement | null>(null)
-useScrollScene(scene)
+const { settled } = useScrollScene(scene)
 const sceneHeight = computed(() => `calc(100vh + ${props.bikes.length * 40}vh)`)
 
 const formatNumber = (n?: number) => (n == null ? '' : n.toLocaleString('fr-FR'))
@@ -27,11 +27,11 @@ const formatNumber = (n?: number) => (n == null ? '' : n.toLocaleString('fr-FR')
             </span>
             <img
               v-if="bike.imageUrl"
-              :src="bike.imageUrl"
+              :src="motorcycleImage(bike.imageUrl)"
               :alt="`${bike.brand?.name ?? ''} ${bike.name}`"
               loading="lazy"
               class="h-[26vh] w-full object-contain transition-transform duration-500 ease-out group-hover:translate-x-3 group-hover:scale-105"
-              @error="($event.target as HTMLImageElement).style.visibility = 'hidden'"
+              @error="restoreMotorcycleImage($event, bike.imageUrl)"
             />
             <div class="flex flex-col">
               <span class="text-sm text-(--label-text)">{{ bike.brand?.name }} · {{ bike.year }}</span>
@@ -59,7 +59,7 @@ const formatNumber = (n?: number) => (n == null ? '' : n.toLocaleString('fr-FR')
         </li>
       </ol>
 
-      <div class="mx-[10%] h-px bg-(--border-gray) max-lg:mx-[5%]" aria-hidden="true">
+      <div v-if="!settled" class="mx-[10%] h-px bg-(--border-gray) max-lg:mx-[5%]" aria-hidden="true">
         <div class="fx-bar h-full bg-(--ui-primary)" />
       </div>
     </div>
@@ -75,12 +75,15 @@ const formatNumber = (n?: number) => (n == null ? '' : n.toLocaleString('fr-FR')
 .fx-bar {
   width: calc(var(--p) * 100%);
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx-stage {
-    overflow-x: auto;
-  }
-  .fx-track {
-    transform: none;
-  }
+/* Once played, the row is browsed by hand. */
+.fx-settled .fx-stage {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.fx-settled .fx-track {
+  transform: none;
+}
+.fx-settled .fx-track > li {
+  scroll-snap-align: center;
 }
 </style>
